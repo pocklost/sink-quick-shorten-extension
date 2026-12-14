@@ -1,662 +1,605 @@
-const SLUG_CHARS = '23456789abcdefghjkmnpqrstuvwxyz';
+'use strict';
+const S = window.SinkShared;
+const FETCH_TIMEOUT_MS = 15000;
+const LINKS_CACHE_TTL_MS = 30000;
+const PAGE_SIZE = 50;
+const MAX_PAGES = 12;
+
 let settingsCache = null;
-let themeCache = null;
+let themeMode = 'auto';
+let slugIsAuto = true;
+let skipAutofillOnce = false;
+let lastSelectedSlug = null;
+let linksCursor = null;
+let isLoadingMore = false;
+let loadedLinks = [];
+let linksFetchedAt = 0;
+let linksHost = '';
+let renderLinksSeq = 0;
+let analyticsSeq = 0;
+let successTimer = null;
+let creating = false;
+let editingLink = null;
+let linkVisits = new Map();
+let countersSeq = 0;
+let searchResults = null;
+let searchSeq = 0;
+let searchTimer = null;
 
+const $ = (id) => document.getElementById(id);
+const t = (key, fallback) => chrome.i18n.getMessage(key) || fallback || key;
+
+/* ---------- theme ---------- */
+function systemDark() {
+  try { return window.matchMedia('(prefers-color-scheme: dark)').matches; } catch (_) { return false; }
+}
 function isDarkMode() {
-  try {
-    return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-  } catch (_) {
-    return false;
-  }
+  if (themeMode === 'dark') return true;
+  if (themeMode === 'light') return false;
+  return systemDark();
 }
-
 function themeColors() {
-  const dark = isDarkMode();
-  if (themeCache && themeCache.dark === dark) return themeCache.colors;
-  const colors = dark ? {
-    bg: '#0F0F0F',
-    cardBg: '#1A1A1A',
-    overlay: 'rgba(0,0,0,0.5)',
-    border: '#252525',
-    borderSoft: '#333333',
-    text: '#f1f1f1',
-    textMuted: '#a1a1aa',
-    textSecondary: '#c1c1c1',
-    primary: '#333333',
-    secondary: '#2A2A2A',
-    hover: '#252525',
-    listItem: '#252525',
-    listItemHover: '#1A1A1A',
-    separator: '#2F2F2F',
-    chartStroke: '#e5e7eb',
-    chartFillTop: 'rgba(229,231,235,0.2)'
+  return isDarkMode() ? {
+    cardBg: '#1A1A1A', overlay: 'rgba(0,0,0,0.5)', border: '#252525', borderSoft: '#333333',
+    text: '#f1f1f1', textMuted: '#a1a1aa', textSecondary: '#c1c1c1', primary: '#333333',
+    secondary: '#2A2A2A', hover: '#252525', listItemHover: '#252525', separator: '#2F2F2F',
+    chartStroke: '#e5e7eb', chartFillTop: 'rgba(229,231,235,0.2)',
   } : {
-    bg: '#ffffff',
-    cardBg: '#fff',
-    overlay: 'rgba(0,0,0,0.5)',
-    border: '#e5e7eb',
-    borderSoft: '#d1d5db',
-    text: '#111827',
-    textMuted: '#6b7280',
-    textSecondary: '#374151',
-    primary: '#111827',
-    secondary: '#fff',
-    hover: '#f3f4f6',
-    listItem: '#fff',
-    listItemHover: '#f8fafc',
-    separator: '#e5e7eb',
-    chartStroke: '#111827',
-    chartFillTop: 'rgba(17,24,39,0.15)'
+    cardBg: '#ffffff', overlay: 'rgba(0,0,0,0.5)', border: '#e5e7eb', borderSoft: '#d1d5db',
+    text: '#111827', textMuted: '#6b7280', textSecondary: '#374151', primary: '#111827',
+    secondary: '#ffffff', hover: '#f3f4f6', listItemHover: '#f8fafc', separator: '#e5e7eb',
+    chartStroke: '#111827', chartFillTop: 'rgba(17,24,39,0.15)',
   };
-  themeCache = { dark, colors };
-  return colors;
+}
+function applyTheme() {
+  document.documentElement.dataset.theme = isDarkMode() ? 'dark' : 'light';
+  const prefix = $('host-prefix');
+  if (prefix) prefix.style.color = themeColors().text;
 }
 
-function joinApiUrl(host, endpoint) {
-  const base = host.endsWith('/') ? host : `${host}/`;
-  const path = endpoint.startsWith('/') ? endpoint.slice(1) : endpoint;
-  return `${base}${path}`;
-}
-
-function applyThemeToStaticElements() {
-  const dark = isDarkMode();
-  const c = themeColors();
-  const prefix = document.getElementById('host-prefix');
-  const slugInput = document.getElementById('input-slug');
-  if (prefix && prefix.parentElement) {
-    const wrap = prefix.parentElement;
-    wrap.style.display = 'flex';
-    wrap.style.alignItems = 'center';
-    wrap.style.padding = '10px 12px';
-    wrap.style.border = `1px solid ${c.border}`;
-    wrap.style.borderRadius = '12px';
-    wrap.style.background = dark ? '#1A1A1A' : '#f9fafb';
-    wrap.style.minWidth = '0';
-  }
-  if (prefix) {
-    prefix.style.fontWeight = '600';
-    prefix.style.color = c.text;
-  }
-  if (slugInput) {
-    slugInput.style.border = 'none';
-    slugInput.style.padding = '0px';
-    slugInput.style.marginLeft = '0px';
-    slugInput.style.flex = '2 1 0%';
-    slugInput.style.minWidth = '0px';
-    slugInput.style.background = 'transparent';
-    slugInput.style.color = c.text;
-  }
-  const tabsEl = document.querySelector('.tabs');
-  if (tabsEl) {
-    tabsEl.style.background = dark ? '#1A1A1A' : '#f3f4f6';
-    tabsEl.style.border = `1px solid ${c.border}`;
-    tabsEl.style.borderRadius = '12px';
-    tabsEl.style.padding = '4px';
-    const btns = tabsEl.querySelectorAll('button[data-tab]');
-    btns.forEach((b) => {
-      const active = b.classList.contains('active');
-      b.style.background = active ? c.primary : 'transparent';
-      b.style.color = active ? '#fff' : c.textMuted;
+/* ---------- i18n ---------- */
+function localizePage() {
+  const getMsg = (key) => chrome.i18n.getMessage(key) || '';
+  document.querySelectorAll('body *').forEach((el) => {
+    el.childNodes.forEach((node) => {
+      if (node.nodeType === 3 && node.nodeValue.includes('__MSG_')) {
+        node.nodeValue = node.nodeValue.replace(/__MSG_([A-Za-z0-9_-]+)__/g, (m, k) => getMsg(k) || m);
+      }
     });
-  }
-  const existing = document.getElementById('dynamic-scrollbar-style');
-  if (existing) existing.remove();
-  const style = document.createElement('style');
-  style.id = 'dynamic-scrollbar-style';
-  style.textContent = `
-    #links::-webkit-scrollbar{width:10px;height:10px}
-    #links::-webkit-scrollbar-track{background:${dark ? '#1A1A1A' : '#f1f5f9'};border-radius:8px}
-    #links::-webkit-scrollbar-thumb{background:${dark ? '#2A2A2A' : '#cbd5e1'};border-radius:8px;border:2px solid ${dark ? '#1A1A1A' : '#f1f5f9'}}
-    #links::-webkit-scrollbar-thumb:hover{background:${dark ? '#3A3A3A' : '#94a3b8'}}
-  `;
-  document.head.appendChild(style);
-}
-
-async function jumpToSink() {
-  const { host } = await readSettings();
-  if (!host || !host.trim()) {
-    await showInfoDialog('Settings', chrome.i18n.getMessage('configureHostFirst') || 'Please configure host in Settings.', [
-      { id: 'open-settings', label: 'OK', primary: true }
-    ]);
-    return;
-  }
-  const target = joinApiUrl(host, 'dashboard/links');
-  await chrome.tabs.create({ url: target });
-}
-async function showInfoDialog(title, message, actions = [{ id: 'ok', label: 'OK', primary: true }]) {
-  return new Promise((resolve) => {
-    const c = themeColors();
-    const dialog = document.createElement('div');
-    dialog.style = `position:fixed; top:0; left:0; right:0; bottom:0; background:${c.overlay}; display:flex; align-items:center; justify-content:center; z-index:1000;`;
-    const dialogContent = document.createElement('div');
-    dialogContent.style = `background:${c.cardBg}; border-radius:12px; padding:20px; max-width:320px; margin:20px; box-shadow:0 10px 25px rgba(0,0,0,0.2); border:1px solid ${c.border}; color:${c.text};`;
-    dialogContent.innerHTML = `
-      <div style="font-weight:600; font-size:16px; margin-bottom:8px; color:${c.text};">${title || ''}</div>
-      <div style="color:${c.textMuted}; font-size:14px; margin-bottom:20px;">${message || ''}</div>
-      <div style="display:flex; gap:8px; justify-content:flex-end;">
-        ${actions.map(a => `<button data-id="${a.id}" style="padding:8px 16px; border:1px solid ${a.primary ? c.primary : c.borderSoft}; border-radius:8px; background:${a.primary ? c.primary : c.secondary}; color:${a.primary ? '#fff' : c.textSecondary}; cursor:pointer; font-size:14px;">${a.label}</button>`).join('')}
-      </div>
-    `;
-    dialog.appendChild(dialogContent);
-    document.body.appendChild(dialog);
-    dialog.addEventListener('click', (e) => {
-      const target = e.target;
-      if (!(target instanceof HTMLElement)) return;
-      const id = target.getAttribute('data-id');
-      if (!id) return;
-      document.body.removeChild(dialog);
-      if (id === 'open-settings') switchTab('settings');
-      resolve(id);
+    ['placeholder', 'aria-label', 'title'].forEach((attr) => {
+      const value = el.getAttribute && el.getAttribute(attr);
+      if (value && value.includes('__MSG_')) {
+        el.setAttribute(attr, value.replace(/__MSG_([A-Za-z0-9_-]+)__/g, (m, k) => getMsg(k) || m));
+      }
     });
   });
+  $('label-short-key').textContent = t('shortKey', 'Short Key');
+  $('label-long-url').textContent = t('longUrl', 'Long URL');
+  $('generate-slug').textContent = t('random', 'Random');
+  $('btn-copy-result').textContent = t('copy', 'Copy');
+  $('btn-qr-result').textContent = t('qrCode', 'QR Code');
+  $('toggle-advanced').textContent = $('advanced-options').style.display === 'grid'
+    ? t('simple', 'Simple') : t('advanced', 'Advanced');
+  updateButtonText();
 }
 
-document.getElementById('open')?.addEventListener('click', async (e) => {
-  const createBtn = document.getElementById('create');
-  if (createBtn && createBtn.dataset.editing === 'true') {
-    e.preventDefault();
-    e.stopPropagation();
-    createBtn.dataset.editing = 'false';
-    delete createBtn.dataset.originalSlug;
-    await updateButtonText();
-    
-    const slugInput = document.getElementById('input-slug');
-    const randomBtn = document.getElementById('generate-slug');
-    if (slugInput) {
-      slugInput.readOnly = false;
-      slugInput.style.background = '';
-      slugInput.style.color = '';
-      slugInput.title = '';
-    }
-    if (randomBtn) {
-      randomBtn.disabled = false;
-      randomBtn.style.opacity = '';
-      randomBtn.title = '';
-    }
-    
-    document.getElementById('input-url').value = '';
-    document.getElementById('input-slug').value = '';
-    document.getElementById('input-comment').value = '';
-    document.getElementById('input-expiration').value = '';
-    const result = document.getElementById('result');
-    result.textContent = '';
-    skipAutofillOnce = true;
-    switchTab('create');
-    return;
-  }
-  jumpToSink();
-});
-
-async function getActiveTabUrl() {
-  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  return tab?.url || '';
+/* ---------- toast (popup-wide feedback) ---------- */
+function showToast(message, type) {
+  const wrap = $('toast-wrap');
+  if (!wrap) return;
+  const toast = document.createElement('div');
+  toast.className = `toast${type ? ` ${type}` : ''}`;
+  toast.textContent = message;
+  wrap.appendChild(toast);
+  setTimeout(() => toast.remove(), type === 'error' ? 5000 : 3000);
 }
 
-function normalizeHostUrl(url) {
-  if (!url || typeof url !== 'string') return '';
-  
-  let normalized = url.trim();
-  
-  if (!normalized.match(/^https?:\/\//)) {
-    normalized = 'https://' + normalized;
-  }
-  
-  try {
-    const urlObj = new URL(normalized);
-    normalized = `${urlObj.protocol}//${urlObj.hostname}`;
-    
-    if (urlObj.port && urlObj.port !== '80' && urlObj.port !== '443') {
-      normalized += `:${urlObj.port}`;
-    }
-    
-    if (!normalized.endsWith('/')) {
-      normalized += '/';
-    }
-    
-    return normalized;
-  } catch (e) {
-    return '';
-  }
-}
-
-function validateHostUrl(url) {
-  if (!url || typeof url !== 'string') return false;
-  
-  try {
-    const urlObj = new URL(url);
-    if (!['http:', 'https:'].includes(urlObj.protocol)) return false;
-    
-    if (!urlObj.hostname || urlObj.hostname.length < 3) return false;
-    
-    if (!urlObj.hostname.includes('.')) return false;
-    
-    return true;
-  } catch (e) {
-    return false;
-  }
-}
-
-async function readSettings(force = false) {
+/* ---------- settings ---------- */
+async function readSettings(force) {
   if (!force && settingsCache) return { ...settingsCache };
-  const { host, token, autoDetectUrl, showContextMenu } = await chrome.storage.local.get({ host: '', token: '', autoDetectUrl: true, showContextMenu: true });
-  settingsCache = { host, token, autoDetectUrl, showContextMenu };
-  return { ...settingsCache };
-}
-
-chrome.storage.onChanged.addListener((changes, area) => {
-  if (area === 'local' && (changes.host || changes.token || changes.autoDetectUrl || changes.showContextMenu)) {
-    settingsCache = null;
-  }
-});
-
-async function apiCall(endpoint, method = 'GET', body = null, customHost = null) {
-  const { host, token } = await readSettings();
-  
-  if (!host || !host.trim()) {
-    throw new Error('Host not configured');
-  }
-  
-  if (!token || token.length < 8) {
-    throw new Error('Token not configured');
-  }
-
-  const url = customHost ? joinApiUrl(customHost, endpoint) : joinApiUrl(host, endpoint);
-  
-  try {
-    const options = {
-      method,
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${token}`,
-      },
-      mode: 'cors',
-      credentials: 'omit',
-    };
-    
-    if (body) {
-      options.body = JSON.stringify(body);
-    }
-    
-    const response = await fetch(url, options);
-    
-    if (!response.ok) {
-      const errorText = await response.text();
-      throw new Error(`HTTP ${response.status}: ${errorText}`);
-    }
-    
-    const responseData = await response.text();
-    
-    try {
-      return JSON.parse(responseData);
-    } catch (e) {
-      return responseData;
-    }
-  } catch (error) {
-    if (error.message.includes('CORS') || error.message.includes('blocked') || error.message.includes('Access-Control-Allow-Origin')) {
-      return await apiCallViaBackground(endpoint, method, body, customHost);
-    }
-    throw error;
-  }
-}
-
-async function apiCallViaBackground(endpoint, method = 'GET', body = null, customHost = null) {
-  return new Promise((resolve, reject) => {
-    const timeout = setTimeout(() => {
-      reject(new Error('Request timeout - background script may not be responding'));
-    }, 30000);
-
-    chrome.runtime.sendMessage({
-      type: 'apiRequest',
-      endpoint,
-      method,
-      body,
-      customHost
-    }, (response) => {
-      clearTimeout(timeout);
-      
-      if (chrome.runtime.lastError) {
-        reject(new Error(`Chrome runtime error: ${chrome.runtime.lastError.message}`));
-        return;
-      }
-      
-      if (!response) {
-        reject(new Error('No response received from background script'));
-        return;
-      }
-      
-      if (response.success) {
-        resolve(response.data);
-      } else {
-        reject(new Error(response.error || 'Unknown API error'));
-      }
-    });
+  const stored = await chrome.storage.local.get({
+    host: '', token: '', autoDetectUrl: true, showContextMenu: true, themeMode: 'auto',
   });
+  settingsCache = stored;
+  themeMode = stored.themeMode || 'auto';
+  return { ...stored };
 }
-
 async function writeSettings(next) {
   const current = await readSettings();
   const updated = { ...current, ...next };
   settingsCache = updated;
   await chrome.storage.local.set(updated);
+  themeMode = updated.themeMode || 'auto';
   return updated;
 }
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== 'local') return;
+  if (changes.host || changes.token || changes.autoDetectUrl || changes.showContextMenu || changes.themeMode) {
+    settingsCache = null;
+    readSettings(true).then(() => { applyTheme(); updateHostPrefix(); refreshConfigBanners(); });
+  }
+});
 
-async function validateLogin() {
+async function migrateLegacySupportCounters() {
   try {
-    const { host, token } = await readSettings();
-    if (!host || !host.trim() || !token || token.length < 8) {
-      return false;
+    const { createCount } = await chrome.storage.local.get({ createCount: undefined });
+    if (typeof createCount !== 'undefined') return;
+    const legacyCount = parseInt(localStorage.getItem('create-count') || '0', 10) || 0;
+    const legacyShown = localStorage.getItem('support-hint-shown') === 'true';
+    if (legacyCount > 0 || legacyShown) {
+      await chrome.storage.local.set({ createCount: legacyCount, supportHintShown: legacyShown });
     }
-    
-    const response = await fetch(joinApiUrl(host, 'api/link/list?limit=1'), {
-      method: 'GET',
-      headers: {
-        'Authorization': `Bearer ${token}`,
-      },
-    });
-    
-    return response.ok;
+  } catch (_) {}
+}
+
+async function bumpCreateCount() {
+  const { createCount = 0, supportHintShown = false } = await chrome.storage.local.get({ createCount: 0, supportHintShown: false });
+  const next = (Number(createCount) || 0) + 1;
+  const showSupport = !supportHintShown || next % 3 === 0;
+  await chrome.storage.local.set({ createCount: next, supportHintShown: true });
+  return showSupport;
+}
+
+/* ---------- host permission (optional_host_permissions) ---------- */
+async function hasHostAccess(host) {
+  const pattern = S.hostOriginPattern(host);
+  if (!pattern || !chrome.permissions?.contains) return true;
+  try { return await chrome.permissions.contains({ origins: [pattern] }); } catch (_) { return true; }
+}
+async function requestHostAccess(host) {
+  const pattern = S.hostOriginPattern(host);
+  if (!pattern || !chrome.permissions?.request) return true;
+  if (await hasHostAccess(host)) return true;
+  try { return await chrome.permissions.request({ origins: [pattern] }); } catch (_) { return false; }
+}
+async function refreshConfigBanners() {
+  const { host, token } = await readSettings();
+  const configured = S.isConfigured(host, token);
+  $('config-banner').classList.toggle('show', !configured);
+  let accessOk = true;
+  if (configured) accessOk = await hasHostAccess(host);
+  $('access-banner').classList.toggle('show', configured && !accessOk);
+}
+
+/* ---------- API ---------- */
+async function fetchWithTimeout(url, options) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+  try { return await fetch(url, { ...options, signal: controller.signal }); }
+  finally { clearTimeout(timer); }
+}
+
+async function apiCall(endpoint, method = 'GET', body = null) {
+  const { host, token } = await readSettings();
+  if (!host || !String(host).trim()) throw new Error('Host not configured');
+  if (!token || !String(token).trim()) throw new Error('Token not configured');
+  try {
+    const options = {
+      method,
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+      credentials: 'omit',
+    };
+    if (body != null && method !== 'GET') options.body = JSON.stringify(body);
+    const response = await fetchWithTimeout(S.joinApiUrl(host, endpoint), options);
+    const responseText = await response.text();
+    if (!response.ok) {
+      const error = new Error(S.parseApiError(response.status, responseText));
+      error.status = response.status;
+      throw error;
+    }
+    try { return JSON.parse(responseText); } catch (_) { return responseText; }
   } catch (error) {
-    console.error('Login validation failed:', error);
-    return false;
+    // Network-level failures (TypeError / abort) may succeed via the service worker.
+    if (error instanceof TypeError || error?.name === 'AbortError') {
+      return apiCallViaBackground(endpoint, method, body);
+    }
+    throw error;
+  }
+}
+
+function apiCallViaBackground(endpoint, method, body) {
+  return new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => reject(new Error('Request timed out')), 20000);
+    chrome.runtime.sendMessage({ type: 'apiRequest', endpoint, method, body }, (response) => {
+      clearTimeout(timeout);
+      if (chrome.runtime.lastError) { reject(new Error(chrome.runtime.lastError.message)); return; }
+      if (!response) { reject(new Error('No response from background')); return; }
+      if (response.success) { resolve(response.data); return; }
+      const error = new Error(response.error || 'Unknown API error');
+      error.status = response.status;
+      reject(error);
+    });
+  });
+}
+
+async function testConnection(host, token) {
+  const headers = { 'Authorization': `Bearer ${token}` };
+  // The list endpoint documents bearerAuth, so it definitively checks the token.
+  let response = await fetchWithTimeout(S.joinApiUrl(host, 'api/link/list?limit=1'), {
+    method: 'GET', headers, credentials: 'omit',
+  });
+  if (response.status === 404) {
+    response = await fetchWithTimeout(S.joinApiUrl(host, 'api/verify'), {
+      method: 'GET', headers, credentials: 'omit',
+    });
+  }
+  if (!response.ok) {
+    const error = new Error(S.parseApiError(response.status, await response.text()));
+    error.status = response.status;
+    throw error;
+  }
+}
+
+/* ---------- dialogs ---------- */
+function showInfoDialog(title, message, actions = [{ id: 'ok', label: 'OK', primary: true }]) {
+  return new Promise((resolve) => {
+    const c = themeColors();
+    const dialog = document.createElement('div');
+    dialog.style.cssText = `position:fixed;inset:0;background:${c.overlay};display:flex;align-items:center;justify-content:center;z-index:1000;`;
+    const box = document.createElement('div');
+    box.style.cssText = `background:${c.cardBg};border-radius:12px;padding:20px;max-width:320px;margin:20px;box-shadow:0 10px 25px rgba(0,0,0,0.2);border:1px solid ${c.border};color:${c.text};`;
+    const titleEl = document.createElement('div');
+    titleEl.style.cssText = 'font-weight:600;font-size:16px;margin-bottom:8px;';
+    titleEl.textContent = title || '';
+    const messageEl = document.createElement('div');
+    messageEl.style.cssText = `color:${c.textMuted};font-size:14px;margin-bottom:20px;word-break:break-word;`;
+    messageEl.textContent = message || '';
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;gap:8px;justify-content:flex-end;';
+    actions.forEach((action) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = action.label;
+      btn.style.cssText = `padding:8px 16px;border:1px solid ${action.primary ? c.primary : c.borderSoft};border-radius:8px;background:${action.primary ? c.primary : c.secondary};color:${action.primary ? '#fff' : c.textSecondary};cursor:pointer;font-size:14px;`;
+      btn.addEventListener('click', () => {
+        dialog.remove();
+        if (action.id === 'open-settings') switchTab('settings');
+        resolve(action.id);
+      });
+      row.appendChild(btn);
+    });
+    box.append(titleEl, messageEl, row);
+    dialog.appendChild(box);
+    document.body.appendChild(dialog);
+  });
+}
+
+function showQrDialog(shortUrl, slug) {
+  document.getElementById('qr-overlay')?.remove();
+  const c = themeColors();
+  const overlay = document.createElement('div');
+  overlay.id = 'qr-overlay';
+  overlay.style.cssText = `position:fixed;inset:0;background:${c.overlay};z-index:1000;display:flex;align-items:center;justify-content:center;`;
+  const modal = document.createElement('div');
+  modal.style.cssText = `background:${c.cardBg};color:${c.text};padding:20px;border-radius:12px;box-shadow:0 4px 6px -1px rgba(0,0,0,0.1);text-align:center;width:280px;border:1px solid ${c.border};display:grid;gap:12px;justify-items:center;`;
+  const canvas = document.createElement('canvas');
+  canvas.width = 192; canvas.height = 192;
+  canvas.style.cssText = `width:192px;height:192px;border:1px solid ${c.border};border-radius:8px;background:#fff;`;
+  const urlText = document.createElement('div');
+  urlText.style.cssText = `color:${c.textMuted};font-size:12px;word-break:break-all;line-height:1.4;`;
+  urlText.textContent = shortUrl;
+  const row = document.createElement('div');
+  row.style.cssText = 'display:flex;gap:8px;justify-content:center;';
+  const downloadBtn = document.createElement('button');
+  downloadBtn.type = 'button';
+  downloadBtn.textContent = t('download', 'Download');
+  downloadBtn.className = 'btn';
+  downloadBtn.addEventListener('click', () => {
+    const a = document.createElement('a');
+    a.download = `${String(slug || 'qr').replace(/[^\w.-]+/g, '_')}.png`;
+    a.href = canvas.toDataURL('image/png');
+    a.click();
+  });
+  const closeBtn = document.createElement('button');
+  closeBtn.type = 'button';
+  closeBtn.textContent = t('close', 'Close');
+  closeBtn.className = 'btn secondary';
+  closeBtn.addEventListener('click', () => overlay.remove());
+  row.append(downloadBtn, closeBtn);
+  modal.append(canvas, urlText, row);
+  overlay.appendChild(modal);
+  overlay.addEventListener('click', (e) => { if (e.target === overlay) overlay.remove(); });
+  document.body.appendChild(overlay);
+  try {
+    // QRious is bundled locally; no external QR service is contacted.
+    new window.QRious({ element: canvas, size: 192, value: shortUrl });
+  } catch (_) {
+    showToast(t('failed', 'Failed'), 'error');
+    overlay.remove();
+  }
+}
+
+/* ---------- create / edit ---------- */
+function setSlugAuto(value) {
+  $('input-slug').value = value;
+  slugIsAuto = true;
+}
+function updateButtonText() {
+  const createBtn = $('create');
+  const openBtn = $('open');
+  if (!createBtn) return;
+  const isEditing = createBtn.dataset.editing === 'true';
+  createBtn.textContent = creating
+    ? t('creating', 'Creating...')
+    : (isEditing ? t('save', 'Save') : t('createCopy', 'Create & Copy'));
+  if (openBtn) openBtn.textContent = isEditing ? t('cancel', 'Cancel') : t('dashboard', 'Dashboard');
+}
+function clearAdvancedFields() {
+  $('input-comment').value = '';
+  $('input-expiration').value = '';
+  $('input-password').value = '';
+  $('input-password-clear').checked = false;
+  $('password-clear-row').style.display = 'none';
+  $('input-tags').value = '';
+  $('input-title').value = '';
+  $('input-description').value = '';
+  $('input-apple').value = '';
+  $('input-google').value = '';
+  $('input-redirect-query').checked = false;
+  $('input-unsafe').checked = false;
+  $('input-cloaking').checked = false;
+}
+function exitEditMode(clearForm) {
+  const createBtn = $('create');
+  createBtn.dataset.editing = 'false';
+  delete createBtn.dataset.originalSlug;
+  editingLink = null;
+  const slugInput = $('input-slug');
+  const randomBtn = $('generate-slug');
+  slugInput.readOnly = false;
+  slugInput.title = '';
+  randomBtn.disabled = false;
+  randomBtn.style.opacity = '';
+  randomBtn.title = '';
+  if (clearForm) {
+    $('input-url').value = '';
+    setSlugAuto(S.generateRandomSlug());
+    clearAdvancedFields();
+  }
+  updateButtonText();
+}
+function showResult(shortLink) {
+  const area = $('result-area');
+  area.style.display = 'grid';
+  area.dataset.shortUrl = shortLink;
+  $('result').textContent = shortLink;
+}
+function showSuccessFeedback(text) {
+  const feedback = $('success-feedback');
+  $('success-text').textContent = text;
+  feedback.style.display = 'block';
+  feedback.style.opacity = '1';
+  if (successTimer) clearTimeout(successTimer);
+  successTimer = setTimeout(() => { feedback.style.display = 'none'; }, 3000);
+}
+
+function hideSlugHint() {
+  const hint = $('slug-hint');
+  if (hint) hint.style.display = 'none';
+}
+async function checkSlugAvailability() {
+  const slug = $('input-slug').value.trim().toLowerCase();
+  const hint = $('slug-hint');
+  if (!hint) return;
+  if ($('create').dataset.editing === 'true' || !slug || !S.isValidSlug(slug)) { hideSlugHint(); return; }
+  const { host, token } = await readSettings();
+  if (!S.isConfigured(host, token)) { hideSlugHint(); return; }
+  try {
+    const data = await apiCall(`api/link/query?slug=${encodeURIComponent(slug)}`);
+    const exists = !!(data && (data.slug === slug || data.link?.slug === slug || data.url || data.link?.url));
+    hint.textContent = exists ? t('slugTaken', 'That slug is already taken') : t('slugAvailable', 'Slug is available');
+    hint.style.color = exists ? '#b91c1c' : '#059669';
+    hint.style.display = 'block';
+  } catch (error) {
+    if (error?.status === 404) {
+      hint.textContent = t('slugAvailable', 'Slug is available');
+      hint.style.color = '#059669';
+      hint.style.display = 'block';
+    } else {
+      hideSlugHint();
+    }
+  }
+}
+
+async function findExistingLinkForUrl(url) {
+  try {
+    const data = await apiCall('api/link/search', 'POST', { url });
+    const links = Array.isArray(data) ? data : (Array.isArray(data?.links) ? data.links : []);
+    return links.find((link) => link?.slug) || null;
+  } catch (_) {
+    return null; // Older backends without exact-URL search: proceed to create.
   }
 }
 
 async function createViaAPI() {
-  const result = document.getElementById('result');
-  result.textContent = '';
+  if (creating) return;
+  const { host, token } = await readSettings();
+  if (!host || !String(host).trim()) {
+    await showInfoDialog(t('titleSettings', 'Settings'), t('configureHostFirst', 'Please configure host in Settings.'), [{ id: 'open-settings', label: 'OK', primary: true }]);
+    return;
+  }
+  if (!token || !String(token).trim()) {
+    await showInfoDialog(t('titleSettings', 'Settings'), t('missingToken', 'Missing token. Please set it in Settings.'), [{ id: 'open-settings', label: 'OK', primary: true }]);
+    return;
+  }
+
+  const inputUrl = $('input-url');
+  const inputSlug = $('input-slug');
+  const url = S.normalizeDestinationUrl(inputUrl.value);
+  if (!url) {
+    inputUrl.classList.add('error');
+    inputUrl.focus();
+    showToast(t('invalidUrl', 'Enter a valid http(s) URL'), 'error');
+    return;
+  }
+  if (url.length > 16384) {
+    inputUrl.classList.add('error');
+    inputUrl.focus();
+    showToast(t('urlTooLong', 'URL must be 16384 characters or less'), 'error');
+    return;
+  }
+  inputUrl.classList.remove('error');
+  inputUrl.value = url;
+
+  let slug = inputSlug.value.trim().toLowerCase();
+  inputSlug.value = slug;
+  if (!slug) { slug = S.generateRandomSlug(); setSlugAuto(slug); }
+  if (!S.isValidSlug(slug)) {
+    $('slug-wrap').classList.add('error');
+    inputSlug.focus();
+    showToast(t('invalidSlug', 'Slug can only contain lowercase letters, numbers and hyphens'), 'error');
+    return;
+  }
+  $('slug-wrap').classList.remove('error');
+
+  const comment = $('input-comment').value.trim();
+  const linkPassword = $('input-password').value;
+  const clearPassword = $('input-password-clear').checked;
+  const tags = [...new Set($('input-tags').value.split(',').map((tag) => tag.trim().toLowerCase()).filter(Boolean))];
+  if (tags.length > 10 || tags.some((tag) => tag.length > 32)) {
+    showToast(t('invalidTags', 'Up to 10 tags, each 32 characters or less'), 'error');
+    return;
+  }
+  const linkTitle = $('input-title').value.trim();
+  const linkDescription = $('input-description').value.trim();
+  const appleRaw = $('input-apple').value.trim();
+  const googleRaw = $('input-google').value.trim();
+  const apple = appleRaw ? S.normalizeDestinationUrl(appleRaw) : '';
+  const google = googleRaw ? S.normalizeDestinationUrl(googleRaw) : '';
+  if ((appleRaw && !apple) || (googleRaw && !google)) {
+    showToast(t('invalidUrl', 'Enter a valid http(s) URL'), 'error');
+    return;
+  }
+  const expirationValue = $('input-expiration').value;
+  let expiration;
+  if (expirationValue) {
+    const expirationMs = new Date(expirationValue).getTime();
+    if (Number.isNaN(expirationMs) || expirationMs <= Date.now()) {
+      $('input-expiration').classList.add('error');
+      showToast(t('expirationPast', 'Expiration must be in the future'), 'error');
+      return;
+    }
+    $('input-expiration').classList.remove('error');
+    expiration = Math.floor(expirationMs / 1000);
+  }
+
+  const createBtn = $('create');
+  const isEditing = createBtn.dataset.editing === 'true';
+  const originalSlug = createBtn.dataset.originalSlug;
+
+  if (!isEditing) {
+    const existing = await findExistingLinkForUrl(url);
+    if (existing) {
+      const existingShort = S.joinApiUrl(host, existing.slug);
+      const choice = await showInfoDialog(
+        t('duplicateUrl', 'This URL already has a short link'),
+        existingShort,
+        [
+          { id: 'cancel', label: t('cancel', 'Cancel') },
+          { id: 'create-anyway', label: t('createAnyway', 'Create anyway') },
+          { id: 'use-existing', label: t('useExisting', 'Use existing'), primary: true },
+        ],
+      );
+      if (choice === 'cancel') return;
+      if (choice === 'use-existing') {
+        let copied = false;
+        try { await navigator.clipboard.writeText(existingShort); copied = true; } catch (_) {}
+        showResult(existingShort);
+        showSuccessFeedback(copied ? t('createdAndCopied', 'Created and copied!') : t('createdOnly', 'Created!'));
+        if (!copied) showToast(t('copyFailed', 'Copy failed — copy the link manually'), 'error');
+        return;
+      }
+    }
+  }
+  const endpoint = isEditing ? 'api/link/edit' : 'api/link/create';
+  const method = isEditing ? 'PUT' : 'POST';
+
+  creating = true;
+  createBtn.disabled = true;
+  updateButtonText();
   try {
-    const { host, token } = await readSettings();
-    if (!host || !host.trim()) {
-      await showInfoDialog('Settings', chrome.i18n.getMessage('configureHostFirst') || 'Please configure host in Settings.', [
-        { id: 'open-settings', label: 'OK', primary: true }
-      ]);
-      return;
-    }
-    if (!token || token.length < 8) {
-      await showInfoDialog('Settings', chrome.i18n.getMessage('missingToken') || 'Missing token. Please set it in Settings.', [
-        { id: 'open-settings', label: 'OK', primary: true }
-      ]);
-      return;
-    }
-     const inputUrl = document.getElementById('input-url');
-     const inputSlug = document.getElementById('input-slug');
-     const inputComment = document.getElementById('input-comment');
-     const inputExpiration = document.getElementById('input-expiration');
-     
-     const url = inputUrl.value.trim();
-     if (!url) {
-      result.textContent = chrome.i18n.getMessage('destinationUrlRequired') || 'Destination URL is required';
-       inputUrl.classList.add('error');
-       inputUrl.focus();
-       return;
-     }
-     
-     inputUrl.classList.remove('error');
-     
-     let slug = inputSlug.value.trim();
-     const comment = inputComment.value.trim();
-     const expiration = inputExpiration.value;
-     
-     if (!slug) {
-       slug = generateRandomSlug();
-       inputSlug.value = slug;
-     }
-     
-    const body = { url, slug };
-     if (comment) body.comment = comment;
-    if (expiration) {
-      const expirationDate = new Date(expiration);
-      body.expiration = Math.floor(expirationDate.getTime() / 1000);
+    let data = null;
+    let usedSlug = slug;
+    const maxAttempts = (!isEditing && slugIsAuto) ? 4 : 1;
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
+      // On edit, start from the stored link's editable fields so dashboard-set
+      // values (geo routing, OG image, domain...) survive the update.
+      const EDITABLE_FIELDS = ['domain', 'title', 'description', 'image', 'favicon', 'apple', 'google', 'cloaking', 'redirectWithQuery', 'disableOg', 'proxy', 'unsafe', 'geo', 'tags'];
+      const body = {};
+      if (isEditing && editingLink) {
+        EDITABLE_FIELDS.forEach((field) => { if (editingLink[field] !== undefined) body[field] = editingLink[field]; });
+      }
+      body.url = url;
+      body.slug = usedSlug;
+      body.comment = comment;
+      if (expiration) body.expiration = expiration; else delete body.expiration;
+      if (clearPassword) body.password = '';
+      else if (linkPassword) body.password = linkPassword;
+      else delete body.password; // omitting keeps the stored password on edit
+      if (apple) body.apple = apple; else delete body.apple;
+      if (google) body.google = google; else delete body.google;
+      if (linkTitle) body.title = linkTitle; else delete body.title;
+      if (linkDescription) body.description = linkDescription; else delete body.description;
+      if (tags.length) body.tags = tags; else if (isEditing) body.tags = []; else delete body.tags;
+      body.cloaking = !!$('input-cloaking').checked;
+      if (isEditing) body.redirectWithQuery = !!$('input-redirect-query').checked;
+      else if ($('input-redirect-query').checked) body.redirectWithQuery = true;
+      else delete body.redirectWithQuery; // omit = follow the global setting
+      body.unsafe = !!$('input-unsafe').checked;
+      try {
+        data = await apiCall(endpoint, method, body);
+        break;
+      } catch (error) {
+        if (attempt < maxAttempts - 1 && S.isSlugConflict(error.status, error.message)) {
+          usedSlug = S.generateRandomSlug();
+          setSlugAuto(usedSlug);
+          continue;
+        }
+        throw error;
+      }
     }
 
-    const createBtn = document.getElementById('create');
-    const isEditing = createBtn.dataset.editing === 'true';
-    const originalSlug = createBtn.dataset.originalSlug;
-    
-     let apiEndpoint = 'api/link/create';
-     let method = 'POST';
+    const shortLink = S.extractShortLink(data, host, usedSlug);
+    let copied = false;
+    try { await navigator.clipboard.writeText(shortLink); copied = true; } catch (_) {}
+    showResult(shortLink);
+    showSuccessFeedback(copied
+      ? (isEditing ? t('updatedAndCopied', 'Updated and copied!') : t('createdAndCopied', 'Created and copied!'))
+      : (isEditing ? t('updatedOnly', 'Updated!') : t('createdOnly', 'Created!')));
+    if (!copied) showToast(t('copyFailed', 'Copy failed — copy the link manually'), 'error');
+
+    linksFetchedAt = 0; // force a fresh list next time
     if (isEditing) {
-       apiEndpoint = 'api/link/edit';
-       method = 'PUT';
-      if (originalSlug && originalSlug !== slug) {
-        body.originalSlug = originalSlug;
-      }
-     }
-     
-     const data = await apiCall(apiEndpoint, method, body);
-    if (data?.shortLink) {
-      try { await navigator.clipboard.writeText(data.shortLink); } catch (e) {}
-      
-      const successFeedback = document.getElementById('success-feedback');
-      const successText = document.getElementById('success-text');
-      if (successFeedback && successText) {
-        successText.textContent = isEditing ? 
-          (chrome.i18n.getMessage('updatedAndCopied') || 'Updated and copied!') : 
-          (chrome.i18n.getMessage('createdAndCopied') || 'Created and copied!');
-        successFeedback.style.display = 'block';
-        successFeedback.style.opacity = '0';
-        successFeedback.style.transform = 'translateY(-10px)';
-        
-        requestAnimationFrame(() => {
-          successFeedback.style.transition = 'all 0.3s ease';
-          successFeedback.style.opacity = '1';
-          successFeedback.style.transform = 'translateY(0)';
-        });
-        
-        setTimeout(() => {
-          successFeedback.style.opacity = '0';
-          successFeedback.style.transform = 'translateY(-10px)';
-          setTimeout(() => {
-            successFeedback.style.display = 'none';
-            if (!isEditing) {
-              const supportHint = document.getElementById('support-hint');
-              if (supportHint) {
-                const hasShownSupport = localStorage.getItem('support-hint-shown');
-                const createCount = parseInt(localStorage.getItem('create-count') || '0') + 1;
-                localStorage.setItem('create-count', createCount.toString());
-                
-                const wasVisible = supportHint.style.display === 'block';
-                if (wasVisible) {
-                  supportHint.style.opacity = '0';
-                  supportHint.style.transform = 'translateY(-5px)';
-                  setTimeout(() => {
-                    supportHint.style.display = 'none';
-                  }, 300);
-                }
-                
-                if (!hasShownSupport || createCount % 3 === 0) {
-
-                  const delay = wasVisible ? 300 : 0;
-                  setTimeout(() => {
-                    supportHint.style.display = 'block';
-                    supportHint.style.opacity = '0';
-                    supportHint.style.transform = 'translateY(-5px)';
-                    requestAnimationFrame(() => {
-                      supportHint.style.transition = 'all 0.3s ease';
-                      supportHint.style.opacity = '1';
-                      supportHint.style.transform = 'translateY(0)';
-                    });
-                  }, delay);
-                  
-                  if (!hasShownSupport) {
-                    localStorage.setItem('support-hint-shown', 'true');
-                  }
-                } else if (!wasVisible) {
-                  supportHint.style.display = 'none';
-                }
-              }
-            }
-          }, 300);
-        }, 3000);
-      }
-      
-      const resultArea = document.getElementById('result-area');
-      if (resultArea) {
-        resultArea.style.display = 'block';
-        resultArea.dataset.shortUrl = data.shortLink;
-      }
+      exitEditMode(false);
+      $('input-url').value = '';
+      setSlugAuto(S.generateRandomSlug());
+      clearAdvancedFields();
     } else {
-      result.textContent = isEditing ? 'Updated successfully' : 'Created successfully (no shortLink returned)';
+      $('input-url').value = '';
+      setSlugAuto(S.generateRandomSlug());
+      clearAdvancedFields();
+      const showSupport = await bumpCreateCount();
+      $('support-hint').style.display = showSupport ? 'block' : 'none';
     }
-    
-     if (isEditing) {
-       createBtn.dataset.editing = 'false';
-       delete createBtn.dataset.originalSlug;
-       await updateButtonText();
-       
-       const slugInput = document.getElementById('input-slug');
-       const randomBtn = document.getElementById('generate-slug');
-       if (slugInput) {
-         slugInput.readOnly = false;
-         slugInput.style.background = '';
-         slugInput.style.color = '';
-         slugInput.title = '';
-       }
-       if (randomBtn) {
-         randomBtn.disabled = false;
-         randomBtn.style.opacity = '';
-         randomBtn.title = '';
-       }
-       
-       document.getElementById('input-url').value = '';
-       document.getElementById('input-slug').value = '';
-       document.getElementById('input-comment').value = '';
-       document.getElementById('input-expiration').value = '';
-       const resultArea = document.getElementById('result-area');
-       if (resultArea) resultArea.style.display = 'none';
-     } else {
-       document.getElementById('input-url').value = '';
-       document.getElementById('input-slug').value = generateRandomSlug();
-       document.getElementById('input-comment').value = '';
-       document.getElementById('input-expiration').value = '';
-       const resultArea = document.getElementById('result-area');
-       if (resultArea) resultArea.style.display = 'none';
-     }
-  } catch (e) {
-    result.textContent = `Error: ${e?.message || e}`;
+  } catch (error) {
+    const message = error?.status === 423
+      ? t('storageNotReady', 'Sink storage is not ready yet — try again shortly')
+      : S.isSlugConflict(error.status, error.message)
+        ? t('slugTaken', 'That slug is already taken')
+        : `${t('failed', 'Failed')}: ${error?.message || error}`;
+    showToast(message, 'error');
+    if (S.isSlugConflict(error.status, error.message)) $('input-slug').focus();
+  } finally {
+    creating = false;
+    createBtn.disabled = false;
+    updateButtonText();
   }
 }
 
-document.getElementById('open-options')?.addEventListener('click', async (e) => {
-  e.preventDefault();
-  if (chrome.runtime.openOptionsPage) {
-    chrome.runtime.openOptionsPage();
-  }
-});
-
-function generateRandomSlug() {
-  let randomSlug = '';
-  for (let i = 0; i < 6; i++) {
-    randomSlug += SLUG_CHARS.charAt(Math.floor(Math.random() * SLUG_CHARS.length));
-  }
-  return randomSlug;
-}
-
-document.getElementById('generate-slug')?.addEventListener('click', () => {
-  const slugInput = document.getElementById('input-slug');
-  if (slugInput) {
-  slugInput.value = generateRandomSlug();
-  }
-});
-
-(() => {
-  const slugInput = document.getElementById('input-slug');
-  if (!slugInput) return;
-  slugInput.addEventListener('dblclick', () => { slugInput.value = generateRandomSlug(); });
-})();
-
-async function updateHostPrefix() {
-  const { host } = await readSettings();
-  const prefix = document.getElementById('host-prefix');
-  if (prefix) prefix.textContent = host || 'https://example.com/';
-}
-updateHostPrefix();
-
-try {
-  applyThemeToStaticElements();
-  if (window.matchMedia) {
-    const mq = window.matchMedia('(prefers-color-scheme: dark)');
-    if (mq && mq.addEventListener) {
-      mq.addEventListener('change', () => { themeCache = null; applyThemeToStaticElements(); });
-    } else if (mq && mq.addListener) {
-      mq.addListener(() => { themeCache = null; applyThemeToStaticElements(); });
-    }
-  }
-} catch (_) {}
-
-
-
-document.getElementById('toggle-advanced')?.addEventListener('click', async () => {
-  const advanced = document.getElementById('advanced-options');
-  const toggle = document.getElementById('toggle-advanced');
-  let show = advanced.style.display === 'none';
-  advanced.style.display = show ? 'grid' : 'none';
-  toggle.textContent = show ? (chrome.i18n.getMessage('simple') || 'Simple') : (chrome.i18n.getMessage('advanced') || 'Advanced');
-  await chrome.storage.local.set({ showAdvanced: show });
-});
-
-document.getElementById('btn-copy-result')?.addEventListener('click', async () => {
-  const resultArea = document.getElementById('result-area');
-  const shortUrl = resultArea?.dataset.shortUrl;
-  if (shortUrl) {
-    try {
-      await navigator.clipboard.writeText(shortUrl);
-      const result = document.getElementById('result');
-      if (result) {
-        result.textContent = `✅ ${(chrome.i18n.getMessage('copied') || 'Copied')}: ${shortUrl}`;
-        setTimeout(() => { result.textContent = ''; }, 1200);
-      }
-    } catch (_) {}
-  }
-});
-
-document.getElementById('btn-qr-result')?.addEventListener('click', () => {
-  const resultArea = document.getElementById('result-area');
-  const shortUrl = resultArea?.dataset.shortUrl;
-  if (!shortUrl) return;
-  
-  const dialog = document.createElement('div');
-  const c = themeColors();
-  dialog.style = `position:fixed; inset:0; background:${c.overlay}; display:flex; align-items:center; justify-content:center;`;
-  const box = document.createElement('div');
-  box.style = `background:${c.cardBg}; color:${c.text}; padding:16px; border-radius:12px; display:grid; gap:10px; border:1px solid ${c.border};`;
-  const img = document.createElement('img');
-  img.src = `https://chart.googleapis.com/chart?cht=qr&chs=160x160&chl=${encodeURIComponent(shortUrl)}`;
-  img.width = 160; img.height = 160; img.alt = 'QR';
-  const close = document.createElement('button');
-  close.textContent = chrome.i18n.getMessage('close') || 'Close';
-  close.className = 'btn secondary';
-  close.addEventListener('click', () => document.body.removeChild(dialog));
-  const download = document.createElement('button');
-  download.textContent = chrome.i18n.getMessage('download') || 'Download';
-  download.className = 'btn primary';
-  download.addEventListener('click', () => {
-    const el = document.createElement('a');
-    el.href = img.src;
-    const slug = shortUrl.split('/').pop();
-    el.download = `${slug}.png`;
-    el.click();
-  });
-  box.appendChild(img); box.appendChild(download); box.appendChild(close); dialog.appendChild(box);
-  document.body.appendChild(dialog);
-});
-
+/* ---------- links list ---------- */
 function linkSortTime(link) {
-  for (const field of ['createdAt', 'updatedAt']) {
-    const ts = link?.[field];
-    if (ts == null || ts === '') continue;
-    let ms = Number(ts);
-    if (!Number.isNaN(ms) && ms > 0) {
-      if (ms < 1e12) ms *= 1000;
-      return ms;
-    }
-    const parsed = Date.parse(String(ts));
-    if (!Number.isNaN(parsed)) return parsed;
-  }
-  return 0;
+  return S.toEpochMs(link?.createdAt) || S.toEpochMs(link?.updatedAt);
 }
-
 function sortLinksNewestFirst(links) {
   return [...links].sort((a, b) => {
     const diff = linkSortTime(b) - linkSortTime(a);
@@ -664,1241 +607,904 @@ function sortLinksNewestFirst(links) {
     return String(b.id || b.slug || '').localeCompare(String(a.id || a.slug || ''));
   });
 }
-
-async function fetchAllLinksSorted() {
-  const bySlug = new Map();
-  let cursor = null;
-  let pages = 0;
-  const MAX_PAGES = 30;
-  const PAGE_SIZE = 50;
-  do {
-    const query = cursor
-      ? `api/link/list?limit=${PAGE_SIZE}&cursor=${encodeURIComponent(cursor)}`
-      : `api/link/list?limit=${PAGE_SIZE}`;
-    const data = await apiCall(query);
-    for (const link of (data?.links || []).filter(Boolean)) {
-      if (link.slug) bySlug.set(link.slug, link);
-    }
-    cursor = data?.cursor || null;
-    pages++;
-  } while (cursor && pages < MAX_PAGES);
-  return { links: sortLinksNewestFirst([...bySlug.values()]), cursor: pages >= MAX_PAGES ? cursor : null };
+function formatDateTime(ts) {
+  const ms = S.toEpochMs(ts);
+  if (!ms) return '';
+  try { return new Date(ms).toLocaleDateString(); } catch (_) { return ''; }
+}
+function faviconUrl(pageUrl) {
+  try {
+    return chrome.runtime.getURL(`/_favicon/?pageUrl=${encodeURIComponent(pageUrl)}&size=32`);
+  } catch (_) { return ''; }
+}
+function removeLinkMenus() {
+  document.querySelectorAll('.link-context-menu').forEach((menu) => menu.remove());
 }
 
-function paintLinksList(listEl, host, links) {
-  const fragment = document.createDocumentFragment();
-  renderedSlugs.clear();
-  for (const link of links) {
-    if (!link?.slug || renderedSlugs.has(link.slug)) continue;
-    renderedSlugs.add(link.slug);
-    fragment.appendChild(buildLinkItem(host, link));
+async function fetchLinksPage(cursor, pageSize = PAGE_SIZE) {
+  const query = cursor
+    ? `api/link/list?limit=${pageSize}&sort=newest&status=all&cursor=${encodeURIComponent(cursor)}`
+    : `api/link/list?limit=${pageSize}&sort=newest&status=all`;
+  const data = await apiCall(query);
+  return { links: (data?.links || []).filter(Boolean), cursor: data?.cursor || null };
+}
+
+function localFilterLinks(query) {
+  return loadedLinks.filter((link) =>
+    String(link.slug || '').toLowerCase().includes(query)
+    || String(link.url || '').toLowerCase().includes(query)
+    || String(link.comment || '').toLowerCase().includes(query)
+    || (Array.isArray(link.tags) && link.tags.some((tag) => String(tag).toLowerCase().includes(query))));
+}
+function filteredLinks() {
+  const query = $('links-search').value.trim().toLowerCase();
+  if (!query) return loadedLinks;
+  if (searchResults) return searchResults;
+  return localFilterLinks(query);
+}
+async function runServerSearch() {
+  const query = $('links-search').value.trim();
+  const mySeq = ++searchSeq;
+  if (!query) { searchResults = null; paintLinksList(); return; }
+  try {
+    const data = await apiCall(`api/link/search?q=${encodeURIComponent(query)}&limit=200&status=all`);
+    if (mySeq !== searchSeq) return;
+    const links = Array.isArray(data) ? data : (Array.isArray(data?.links) ? data.links : null);
+    if (!links) throw new Error('Unexpected search response');
+    searchResults = sortLinksNewestFirst(links.filter((link) => link?.slug));
+    paintLinksList();
+    refreshLinkCountersFor(searchResults);
+  } catch (_) {
+    if (mySeq !== searchSeq) return;
+    searchResults = null; // fall back to filtering the loaded list
+    paintLinksList();
   }
+}
+
+async function refreshLinkCounters() {
+  return refreshLinkCountersFor(loadedLinks);
+}
+async function refreshLinkCountersFor(links) {
+  const ids = links.map((link) => link.id).filter(Boolean);
+  if (!ids.length) return;
+  const mySeq = ++countersSeq;
+  try {
+    const data = await apiCall(`api/stats/counters?id=${encodeURIComponent(ids.join(','))}`);
+    if (mySeq !== countersSeq) return;
+    const rows = Array.isArray(data) ? data : (Array.isArray(data?.data) ? data.data : []);
+    rows.forEach((row) => {
+      if (row?.id != null) linkVisits.set(String(row.id), Number(row.visits || 0));
+    });
+    document.querySelectorAll('[data-visits-for]').forEach((el) => {
+      const visits = linkVisits.get(el.dataset.visitsFor);
+      if (visits != null) {
+        el.textContent = `${t('visits', 'Visits')}: ${visits}`;
+        el.style.display = '';
+      }
+    });
+  } catch (_) {
+    // Counters are decorative; the list stays usable without them.
+  }
+}
+
+function paintLinksList() {
+  const listEl = $('links');
+  removeLinkMenus();
+  const links = filteredLinks();
+  $('links-status').textContent = links.length
+    ? `${links.length} / ${loadedLinks.length}`
+    : (loadedLinks.length ? t('noLinks', 'No links.') : '');
   listEl.innerHTML = '';
+  if (!links.length) {
+    const empty = document.createElement('span');
+    empty.style.cssText = 'font-size:12px;color:#6b7280;';
+    empty.textContent = t('noLinks', 'No links.');
+    listEl.appendChild(empty);
+    return;
+  }
+  const fragment = document.createDocumentFragment();
+  links.forEach((link) => fragment.appendChild(buildLinkItem(linksHost, link)));
   listEl.appendChild(fragment);
 }
 
-let renderLinksSeq = 0;
-let loadedLinks = [];
-async function renderLinks() {
+async function renderLinks(forceRefresh) {
   const mySeq = ++renderLinksSeq;
-  const listEl = document.getElementById('links');
-  const isDark = isDarkMode();
-  const skeletonBg = isDark ? '#252525' : '#f0f0f0';
-  const skeletonHighlight = isDark ? '#2A2A2A' : '#e0e0e0';
-  listEl.innerHTML = `<div style="display:grid;gap:8px;"><div style="height:80px;background:linear-gradient(90deg,${skeletonBg} 25%,${skeletonHighlight} 50%,${skeletonBg} 75%);background-size:200% 100%;animation:shimmer 1.5s infinite;border-radius:12px;border:1px solid ${isDark ? '#333333' : '#e5e7eb'};"></div><div style="height:80px;background:linear-gradient(90deg,${skeletonBg} 25%,${skeletonHighlight} 50%,${skeletonBg} 75%);background-size:200% 100%;animation:shimmer 1.5s infinite;border-radius:12px;border:1px solid ${isDark ? '#333333' : '#e5e7eb'};"></div></div>`;
-  try {
-    const { host, token } = await readSettings();
-    if (!host || !host.trim()) {
-      if (mySeq !== renderLinksSeq) return;
-      const c = themeColors();
-      listEl.innerHTML = `
-        <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 20px;text-align:center;gap:16px;border:1px solid ${c.border};border-radius:14px;background:${c.cardBg};">
-          <div style="width:64px;height:64px;border-radius:50%;background:${isDarkMode() ? '#2A2A2A' : '#f3f4f6'};display:flex;align-items:center;justify-content:center;margin:0 auto;">
-            <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="${c.textMuted}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="10"></circle>
-              <line x1="12" y1="8" x2="12" y2="12"></line>
-              <line x1="12" y1="16" x2="12.01" y2="16"></line>
-            </svg>
-          </div>
-          <div style="font-size:16px;font-weight:600;color:${c.text};">
-            ${chrome.i18n.getMessage('configureHostFirst') || 'Please configure host in Settings'}
-          </div>
-          <button id="goto-settings-from-links" style="padding:10px 20px;border-radius:12px;border:1px solid ${c.border};background:${c.primary};color:#ffffff;cursor:pointer;font-size:14px;font-weight:500;transition:all 0.2s ease;margin-top:8px;">
-            ${chrome.i18n.getMessage('goToSettings') || 'Go to Settings'}
-          </button>
-        </div>
-      `;
-      
-      const gotoBtn = document.getElementById('goto-settings-from-links');
-      if (gotoBtn) {
-        gotoBtn.addEventListener('click', () => {
-          switchTab('settings');
-        });
-        gotoBtn.addEventListener('mouseenter', () => {
-          gotoBtn.style.filter = 'brightness(1.1)';
-          gotoBtn.style.transform = 'translateY(-1px)';
-        });
-        gotoBtn.addEventListener('mouseleave', () => {
-          gotoBtn.style.filter = 'brightness(1)';
-          gotoBtn.style.transform = 'translateY(0)';
-        });
-      }
-      return;
-    }
-    linksCursor = null;
-    isLoadingMore = false;
-    loadedLinks = [];
+  const listEl = $('links');
+  const { host, token } = await readSettings();
+  linksHost = host;
 
-    const { links, cursor } = await fetchAllLinksSorted();
-    loadedLinks = links;
-    linksCursor = cursor;
-    if (mySeq !== renderLinksSeq) return;
-    if (!links.length) {
-      listEl.innerHTML = `<span style="font-size:12px; color:#6b7280;">${chrome.i18n.getMessage('noLinks') || 'No links.'}</span>`;
-      return;
-    }
-
-    paintLinksList(listEl, host, links);
-    attachInfiniteScroll(listEl);
-  } catch (e) {
-    if (mySeq !== renderLinksSeq) return;
-    listEl.innerHTML = `<span style="font-size:12px; color:#b91c1c;">${chrome.i18n.getMessage('failedToLoad') || 'Failed to load'}: ${e?.message || e}</span>`;
+  if (!S.isConfigured(host, token)) {
+    const c = themeColors();
+    listEl.innerHTML = '';
+    const box = document.createElement('div');
+    box.style.cssText = `display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 20px;text-align:center;gap:16px;border:1px solid ${c.border};border-radius:14px;background:${c.cardBg};`;
+    const text = document.createElement('div');
+    text.style.cssText = `font-size:15px;font-weight:600;color:${c.text};`;
+    text.textContent = t('configureHostFirst', 'Please configure host in Settings');
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn';
+    btn.textContent = t('goToSettings', 'Go to Settings');
+    btn.addEventListener('click', () => switchTab('settings'));
+    box.append(text, btn);
+    listEl.appendChild(box);
+    $('links-status').textContent = '';
+    return;
   }
-}
 
-function throttle(func, wait) {
-  let timeout;
-  return function executedFunction(...args) {
-    const later = () => {
-      clearTimeout(timeout);
-      func(...args);
-    };
-    clearTimeout(timeout);
-    timeout = setTimeout(later, wait);
-  };
+  const cacheFresh = !forceRefresh && loadedLinks.length && (Date.now() - linksFetchedAt < LINKS_CACHE_TTL_MS);
+  if (cacheFresh) { paintLinksList(); refreshLinkCounters(); return; }
+
+  const dark = isDarkMode();
+  listEl.innerHTML = `<div style="display:grid;gap:8px;"><div style="height:80px;background:linear-gradient(90deg,${dark ? '#252525' : '#f0f0f0'} 25%,${dark ? '#2A2A2A' : '#e0e0e0'} 50%,${dark ? '#252525' : '#f0f0f0'} 75%);background-size:200% 100%;animation:shimmer 1.5s infinite;border-radius:12px;"></div><div style="height:80px;background:linear-gradient(90deg,${dark ? '#252525' : '#f0f0f0'} 25%,${dark ? '#2A2A2A' : '#e0e0e0'} 50%,${dark ? '#252525' : '#f0f0f0'} 75%);background-size:200% 100%;animation:shimmer 1.5s infinite;border-radius:12px;"></div></div>`;
+
+  try {
+    // Paint the first page immediately, then merge the remaining pages.
+    const bySlug = new Map();
+    let page = await fetchLinksPage(null);
+    if (mySeq !== renderLinksSeq) return;
+    page.links.forEach((link) => { if (link.slug) bySlug.set(link.slug, link); });
+    loadedLinks = sortLinksNewestFirst([...bySlug.values()]);
+    linksCursor = page.cursor;
+    paintLinksList();
+    attachInfiniteScroll(listEl);
+
+    let pages = 1;
+    while (linksCursor && pages < MAX_PAGES) {
+      page = await fetchLinksPage(linksCursor, 200);
+      if (mySeq !== renderLinksSeq) return;
+      page.links.forEach((link) => { if (link.slug) bySlug.set(link.slug, link); });
+      linksCursor = page.cursor;
+      pages++;
+      loadedLinks = sortLinksNewestFirst([...bySlug.values()]);
+      const scrollTop = listEl.scrollTop;
+      paintLinksList();
+      listEl.scrollTop = scrollTop;
+    }
+    linksFetchedAt = Date.now();
+    refreshLinkCounters();
+  } catch (error) {
+    if (mySeq !== renderLinksSeq) return;
+    listEl.innerHTML = '';
+    const errEl = document.createElement('span');
+    errEl.style.cssText = 'font-size:12px;color:#b91c1c;word-break:break-word;';
+    errEl.textContent = `${t('failedToLoad', 'Failed to load')}: ${error?.message || error}`;
+    listEl.appendChild(errEl);
+  }
 }
 
 function attachInfiniteScroll(listEl) {
   if (listEl.dataset.scrollBound === 'true') return;
   listEl.dataset.scrollBound = 'true';
-  
-  const handleScroll = throttle(async () => {
-    if (isLoadingMore || !linksCursor) return;
-    const nearBottom = listEl.scrollTop + listEl.clientHeight >= listEl.scrollHeight - 40;
-    if (!nearBottom) return;
-    isLoadingMore = true;
-    const loader = document.createElement('div');
-    loader.className = 'muted';
-    loader.style = 'text-align:center; padding:6px;';
-    loader.textContent = chrome.i18n.getMessage('loading') || 'Loading...';
-    listEl.appendChild(loader);
-    try {
-      const { host } = await readSettings();
-      const data = await apiCall(`api/link/list?limit=50&cursor=${encodeURIComponent(linksCursor)}`);
-      const next = (data?.links || []).filter(Boolean);
-      linksCursor = data?.cursor || null;
-      let added = false;
-      for (const link of next) {
-        if (!link?.slug || renderedSlugs.has(link.slug)) continue;
-        loadedLinks.push(link);
-        added = true;
+  let ticking = false;
+  listEl.addEventListener('scroll', () => {
+    if (ticking) return;
+    ticking = true;
+    setTimeout(async () => {
+      ticking = false;
+      if (isLoadingMore || !linksCursor) return;
+      const nearBottom = listEl.scrollTop + listEl.clientHeight >= listEl.scrollHeight - 40;
+      if (!nearBottom) return;
+      isLoadingMore = true;
+      $('links-status').textContent = t('loading', 'Loading...');
+      try {
+        const page = await fetchLinksPage(linksCursor, 200);
+        linksCursor = page.cursor;
+        const bySlug = new Map(loadedLinks.map((link) => [link.slug, link]));
+        page.links.forEach((link) => { if (link.slug) bySlug.set(link.slug, link); });
+        loadedLinks = sortLinksNewestFirst([...bySlug.values()]);
+        const scrollTop = listEl.scrollTop;
+        paintLinksList();
+        listEl.scrollTop = scrollTop;
+      } catch (error) {
+        showToast(`${t('failed', 'Failed')}: ${error?.message || error}`, 'error');
+      } finally {
+        isLoadingMore = false;
       }
-      if (!added) return;
-      loadedLinks = sortLinksNewestFirst(loadedLinks);
-      const scrollTop = listEl.scrollTop;
-      paintLinksList(listEl, host, loadedLinks);
-      listEl.scrollTop = scrollTop;
-    } catch (e) {
-      const err = document.createElement('div');
-      err.className = 'muted';
-      err.style = 'text-align:center; padding:6px; color:#b91c1c;';
-      err.textContent = `Error: ${e?.message || e}`;
-      listEl.appendChild(err);
-    } finally {
-      if (loader.parentElement) loader.parentElement.removeChild(loader);
-      isLoadingMore = false;
-    }
-  }, 150);
-  
-  listEl.addEventListener('scroll', handleScroll, { passive: true });
+    }, 150);
+  }, { passive: true });
+}
+
+function iconButton(svg, title, c) {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.innerHTML = svg;
+  btn.title = title;
+  btn.style.cssText = `border:none;background:transparent;color:${c.textMuted};cursor:pointer;padding:4px;border-radius:4px;display:inline-flex;`;
+  btn.addEventListener('mouseenter', () => { btn.style.background = c.hover; btn.style.color = c.textSecondary; });
+  btn.addEventListener('mouseleave', () => { btn.style.background = 'transparent'; btn.style.color = c.textMuted; });
+  return btn;
 }
 
 function buildLinkItem(host, link) {
+  const c = themeColors();
   const item = document.createElement('div');
   item.className = 'card';
-  const dark = isDarkMode();
-  const c = themeColors();
-  item.style.cssText = `display:flex; flex-direction:column; padding:12px; gap:8px; cursor:pointer; transition:all 0.2s cubic-bezier(0.4, 0, 0.2, 1); max-width:100%; background:${c.cardBg}; border:1px solid ${c.border}; color:${c.text}; will-change:transform,background-color,border-color; transform:translateZ(0);`;
-  item.addEventListener('mouseenter', () => { 
-    item.style.background = c.listItemHover; 
-    item.style.borderColor = c.borderSoft; 
-    item.style.transform = 'translateY(-2px) translateZ(0)';
-    item.style.boxShadow = '0 4px 12px rgba(0,0,0,0.1)';
-  });
-  item.addEventListener('mouseleave', () => { 
-    item.style.background = c.cardBg; 
-    item.style.borderColor = c.border; 
-    item.style.transform = 'translateZ(0)';
-    item.style.boxShadow = 'none';
-  });
+  item.style.cssText = `display:flex;flex-direction:column;padding:12px;gap:8px;cursor:pointer;max-width:100%;min-width:0;background:${c.cardBg};border:1px solid ${c.border};color:${c.text};`;
+  item.addEventListener('mouseenter', () => { item.style.background = c.listItemHover; });
+  item.addEventListener('mouseleave', () => { item.style.background = c.cardBg; });
 
-  // Top section with icon, content, and action buttons
   const topSection = document.createElement('div');
-  topSection.style.cssText = 'display:flex; align-items:center; justify-content:space-between; gap:8px;';
-  
+  topSection.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;';
   const leftContent = document.createElement('div');
-  leftContent.style.cssText = 'display:flex; align-items:center; gap:8px; flex:1; min-width:0;';
-  
-  // Favicon
-  const faviconContainer = document.createElement('div');
-  faviconContainer.style.cssText = `display:inline-flex; align-items:center; justify-content:center; font-normal; text-foreground; select-none; shrink-0; overflow:hidden; height:32px; width:32px; text-xs; border-radius:50%; background:${dark ? '#2A2A2A' : '#f3f4f6'};`;
+  leftContent.style.cssText = 'display:flex;align-items:center;gap:8px;flex:1;min-width:0;';
 
-       const favicon = document.createElement('img');
-  try {
-    favicon.src = `https://unavatar.io/${new URL(link.url).hostname}`;
-  } catch (_) {}
-  favicon.style.cssText = 'height:100%; width:100%; object-fit:cover;';
-  favicon.onerror = () => { 
+  const faviconContainer = document.createElement('div');
+  faviconContainer.style.cssText = `display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden;height:32px;width:32px;border-radius:50%;background:${isDarkMode() ? '#2A2A2A' : '#f3f4f6'};color:${c.textMuted};`;
+  const favicon = document.createElement('img');
+  favicon.alt = '';
+  favicon.style.cssText = 'height:100%;width:100%;object-fit:cover;';
+  favicon.addEventListener('error', () => {
     faviconContainer.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>';
-  };
-  
+  });
+  favicon.src = faviconUrl(link.url || '');
   faviconContainer.appendChild(favicon);
-  
-  // Main content
+
   const content = document.createElement('div');
-  content.style.cssText = 'flex:1; overflow:hidden;';
-  
+  content.style.cssText = 'flex:1;overflow:hidden;min-width:0;';
   const shortUrlRow = document.createElement('div');
-  shortUrlRow.style.cssText = 'display:flex; align-items:center;';
-  
+  shortUrlRow.style.cssText = 'display:flex;align-items:center;';
   const shortUrl = document.createElement('div');
-  shortUrl.style.cssText = `font-weight:bold; line-height:1.25; truncate; text-md; color:${c.text}; font-size:14px;`;
-  shortUrl.textContent = `${link.slug}`;
-  
-  const copyBtn = document.createElement('button');
-  copyBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg>';
-  copyBtn.style.cssText = `border:none; background:transparent; color:${c.textMuted}; cursor:pointer; padding:4px; margin-left:4px; border-radius:4px; transition:all 0.2s cubic-bezier(0.4, 0, 0.2, 1); will-change:transform,background-color; transform:translateZ(0);`;
-  copyBtn.title = chrome.i18n.getMessage('copy') || 'Copy';
-  copyBtn.addEventListener('mouseenter', () => {
-    copyBtn.style.background = c.hover;
-    copyBtn.style.color = c.textSecondary;
-    copyBtn.style.transform = 'scale(1.1) translateZ(0)';
-  });
-  copyBtn.addEventListener('mouseleave', () => {
-    copyBtn.style.background = 'transparent';
-    copyBtn.style.color = c.textMuted;
-    copyBtn.style.transform = 'translateZ(0)';
-  });
-  copyBtn.onclick = async (e) => {
+  shortUrl.style.cssText = `font-weight:bold;line-height:1.25;color:${c.text};font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;`;
+  shortUrl.textContent = link.slug;
+  shortUrl.title = `${host}${link.slug}`;
+
+  const copyBtn = iconButton('<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg>', t('copy', 'Copy'), c);
+  copyBtn.addEventListener('click', async (e) => {
     e.stopPropagation();
     try {
       await navigator.clipboard.writeText(`${host}${link.slug}`);
-      copyBtn.style.background = '#10b981';
-      copyBtn.style.color = '#ffffff';
-      setTimeout(() => {
-        copyBtn.style.background = 'transparent';
-        copyBtn.style.color = c.textMuted;
-      }, 1000);
-    } catch (_) {}
-  };
-  
-  shortUrlRow.appendChild(shortUrl);
-  shortUrlRow.appendChild(copyBtn);
-  
+      showToast(`${t('copied', 'Copied')}: ${host}${link.slug}`, 'success');
+    } catch (_) {
+      showToast(t('copyFailed', 'Copy failed — copy the link manually'), 'error');
+    }
+  });
+  shortUrlRow.append(shortUrl, copyBtn);
+
   const description = document.createElement('p');
-  description.style.cssText = `text-sm; truncate; color:${c.textMuted}; margin:0; font-size:13px;`;
+  description.style.cssText = `color:${c.textMuted};margin:0;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;`;
   description.textContent = link.comment || '';
-  
-  content.appendChild(shortUrlRow);
-  content.appendChild(description);
-  
-  leftContent.appendChild(faviconContainer);
-  leftContent.appendChild(content);
-  
-  // Action buttons
+  content.append(shortUrlRow, description);
+  leftContent.append(faviconContainer, content);
+
   const actionButtons = document.createElement('div');
-  actionButtons.style.cssText = 'display:flex; align-items:center; gap:4px; position:relative;';
-  
-  const qrBtn = document.createElement('button');
-  qrBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="5" height="5" x="3" y="3" rx="1"></rect><rect width="5" height="5" x="16" y="3" rx="1"></rect><rect width="5" height="5" x="3" y="16" rx="1"></rect><path d="M21 16h-3a2 2 0 0 0-2 2v3"></path><path d="M21 21v.01"></path><path d="M12 7v3a2 2 0 0 1-2 2H7"></path><path d="M3 12h.01"></path><path d="M12 3h.01"></path><path d="M12 16v.01"></path><path d="M16 12h1"></path><path d="M21 12v.01"></path><path d="M12 21v-1"></path></svg>';
-  qrBtn.style.cssText = `border:none; background:transparent; color:${c.textMuted}; cursor:pointer; padding:4px; border-radius:4px; transition:all 0.2s cubic-bezier(0.4, 0, 0.2, 1); will-change:transform,background-color; transform:translateZ(0);`;
-  qrBtn.title = chrome.i18n.getMessage('qrCode') || 'QR Code';
-  qrBtn.addEventListener('mouseenter', () => {
-    qrBtn.style.background = c.hover;
-    qrBtn.style.color = c.textSecondary;
-    qrBtn.style.transform = 'scale(1.1) translateZ(0)';
+  actionButtons.style.cssText = 'display:flex;align-items:center;gap:4px;position:relative;';
+  const qrBtn = iconButton('<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="5" height="5" x="3" y="3" rx="1"></rect><rect width="5" height="5" x="16" y="3" rx="1"></rect><rect width="5" height="5" x="3" y="16" rx="1"></rect><path d="M21 16h-3a2 2 0 0 0-2 2v3"></path><path d="M21 21v.01"></path><path d="M12 7v3a2 2 0 0 1-2 2H7"></path><path d="M3 12h.01"></path><path d="M12 3h.01"></path><path d="M12 16v.01"></path><path d="M16 12h1"></path><path d="M21 12v.01"></path><path d="M12 21v-1"></path></svg>', t('qrCode', 'QR Code'), c);
+  qrBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    showQrDialog(`${host}${link.slug}`, link.slug);
   });
-  qrBtn.addEventListener('mouseleave', () => {
-    qrBtn.style.background = 'transparent';
-    qrBtn.style.color = c.textMuted;
-    qrBtn.style.transform = 'translateZ(0)';
-  });
-        qrBtn.onclick = async (e) => {
-          e.stopPropagation();
-          qrBtn.style.background = '#3b82f6';
-          qrBtn.style.color = 'white';
-          
-          try {
-            // Load QRious library from local file
-            if (!window.QRious) {
-              const script = document.createElement('script');
-              script.src = './qrious.min.js';
-              script.onload = () => showQRCode();
-              script.onerror = () => {
-                console.error('Failed to load QRious library');
-                qrBtn.style.background = 'transparent';
-                qrBtn.style.color = '#6b7280';
-              };
-              document.head.appendChild(script);
-            } else {
-              showQRCode();
-            }
-            
-            function showQRCode() {
-              try {
-                // Create QR modal overlay
-                const overlay = document.createElement('div');
-                overlay.style.cssText = `position:fixed; top:0; left:0; width:100%; height:100%; background:${c.overlay}; z-index:1000; display:flex; align-items:center; justify-content:center;`;
-                
-                const modal = document.createElement('div');
-                modal.style.cssText = `background:${c.cardBg}; color:${c.text}; padding:30px; border-radius:12px; box-shadow:0 4px 6px -1px rgba(0,0,0,0.1); text-align:center; width:300px; border:1px solid ${c.border};`;
-                
-                modal.innerHTML = `
-                  <canvas id="qrCanvas" width="128" height="128" style="width:128px; height:128px; border:1px solid ${c.border}; border-radius:8px; margin:0 auto; display:block;"></canvas>
-                  <div style="margin-top:15px; color:${c.textMuted}; font-size:12px; word-break:break-all; line-height:1.4;">${host}${link.slug}</div>
-                  <div style="margin-top:15px; display:flex; gap:8px; justify-content:center;">
-                    <button id="downloadQR" style="padding:8px 16px; border:none; border-radius:6px; background:#3b82f6; color:#ffffff; cursor:pointer; font-size:14px;">${chrome.i18n.getMessage('download') || 'Download'}</button>
-                    <button id="closeQR" style="padding:8px 16px; border:none; border-radius:6px; background:${c.primary}; color:#ffffff; cursor:pointer; font-size:14px;">${chrome.i18n.getMessage('close') || 'Close'}</button>
-                  </div>
-                `;
-                
-                overlay.appendChild(modal);
-                document.body.appendChild(overlay);
-                
-                // Generate QR code
-                const qr = new QRious({ 
-                  element: document.getElementById('qrCanvas'), 
-                  size: 128,
-                  value: `${host}${link.slug}`
-                });
-                
-                // Download button functionality
-                document.getElementById('downloadQR').onclick = () => {
-                  const canvas = document.getElementById('qrCanvas');
-                  const a = document.createElement('a');
-                  a.download = link.slug + '.png';
-                  a.href = canvas.toDataURL();
-                  a.click();
-                };
-                
-                // Close button functionality
-                document.getElementById('closeQR').onclick = () => {
-                  document.body.removeChild(overlay);
-                };
-                
-                // Close on overlay click
-                overlay.onclick = (e) => {
-                  if (e.target === overlay) {
-                    document.body.removeChild(overlay);
-                  }
-                };
-                
-              } catch (error) {
-                console.error('QR Code generation error:', error);
-              }
-            }
-            
-            setTimeout(() => {
-              qrBtn.style.background = 'transparent';
-              qrBtn.style.color = '#6b7280';
-            }, 1000);
-          } catch (error) {
-            console.error('QR Code error:', error);
-            qrBtn.style.background = 'transparent';
-            qrBtn.style.color = '#6b7280';
-          }
-        };
-  
-  const menuBtn = document.createElement('button');
-  menuBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"></rect><path d="m16 10-4 4-4-4"></path></svg>';
-  menuBtn.style.cssText = 'border:none; background:transparent; color:#6b7280; cursor:pointer; padding:4px; border-radius:4px; transition:all 0.2s cubic-bezier(0.4, 0, 0.2, 1); will-change:transform,background-color; transform:translateZ(0);';
-  menuBtn.title = chrome.i18n.getMessage('more') || 'More';
-  menuBtn.addEventListener('mouseenter', () => {
-    menuBtn.style.background = '#f3f4f6';
-    menuBtn.style.color = '#374151';
-    menuBtn.style.transform = 'scale(1.1) translateZ(0)';
-  });
-  menuBtn.addEventListener('mouseleave', () => {
-    menuBtn.style.background = 'transparent';
-    menuBtn.style.color = '#6b7280';
-    menuBtn.style.transform = 'translateZ(0)';
-  });
-  
-  // Create menu that will be appended to body to avoid overflow clipping
+
+  const menuBtn = iconButton('<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"></rect><path d="m16 10-4 4-4-4"></path></svg>', t('more', 'More'), c);
+
   const menu = document.createElement('div');
   menu.className = 'link-context-menu';
-  menu.style.cssText = `position:fixed; background:${c.cardBg}; color:${c.text}; border:1px solid ${c.border}; border-radius:6px; box-shadow:0 4px 12px rgba(0,0,0,0.15); z-index:9999; display:none; min-width:120px; overflow:hidden;`;
-
-       const editBtn = document.createElement('button');
-  editBtn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:8px;"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z"></path></svg>${chrome.i18n.getMessage('edit') || 'Edit'}`;
-  editBtn.style.cssText = `width:100%; padding:8px 12px; border:none; background:transparent; color:${c.text}; text-align:left; cursor:pointer; font-size:12px; display:flex; align-items:center; transition:background-color 0.15s ease;`;
-  editBtn.addEventListener('mouseenter', () => {
-    editBtn.style.background = c.hover;
-  });
-  editBtn.addEventListener('mouseleave', () => {
-    editBtn.style.background = 'transparent';
-  });
-  editBtn.onclick = (e) => {
-    e.stopPropagation();
-    menu.style.display = 'none';
-    editLink(link);
-  };
-
-       const deleteBtn = document.createElement('button');
-  deleteBtn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:8px;"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"></path><path d="M22 21H7"></path><path d="m5 11 9 9"></path></svg>${chrome.i18n.getMessage('delete') || 'Delete'}`;
-  deleteBtn.style.cssText = `width:100%; padding:8px 12px; border:none; background:transparent; text-align:left; cursor:pointer; font-size:12px; color:#dc2626; display:flex; align-items:center; transition:background-color 0.15s ease;`;
-  deleteBtn.addEventListener('mouseenter', () => {
-    deleteBtn.style.background = c.hover;
-  });
-  deleteBtn.addEventListener('mouseleave', () => {
-    deleteBtn.style.background = 'transparent';
-  });
-  deleteBtn.onclick = (e) => {
-    e.stopPropagation();
-    menu.style.display = 'none';
-    deleteLink(link.slug);
-  };
-  
-  menu.appendChild(editBtn);
-  menu.appendChild(deleteBtn);
+  menu.style.cssText = `position:fixed;background:${c.cardBg};color:${c.text};border:1px solid ${c.border};border-radius:6px;box-shadow:0 4px 12px rgba(0,0,0,0.15);z-index:9999;display:none;min-width:120px;overflow:hidden;`;
+  const editBtn = document.createElement('button');
+  editBtn.type = 'button';
+  editBtn.textContent = t('edit', 'Edit');
+  editBtn.style.cssText = `width:100%;padding:8px 12px;border:none;background:transparent;color:${c.text};text-align:left;cursor:pointer;font-size:12px;`;
+  editBtn.addEventListener('mouseenter', () => { editBtn.style.background = c.hover; });
+  editBtn.addEventListener('mouseleave', () => { editBtn.style.background = 'transparent'; });
+  editBtn.addEventListener('click', (e) => { e.stopPropagation(); menu.style.display = 'none'; editLink(link); });
+  const deleteBtn = document.createElement('button');
+  deleteBtn.type = 'button';
+  deleteBtn.textContent = t('delete', 'Delete');
+  deleteBtn.style.cssText = `width:100%;padding:8px 12px;border:none;background:transparent;text-align:left;cursor:pointer;font-size:12px;color:#dc2626;`;
+  deleteBtn.addEventListener('mouseenter', () => { deleteBtn.style.background = c.hover; });
+  deleteBtn.addEventListener('mouseleave', () => { deleteBtn.style.background = 'transparent'; });
+  deleteBtn.addEventListener('click', (e) => { e.stopPropagation(); menu.style.display = 'none'; deleteLink(link.slug); });
+  menu.append(editBtn, deleteBtn);
   document.body.appendChild(menu);
-  
-  // Close any other open menus first
-  function closeAllMenus() {
-    document.querySelectorAll('.link-context-menu').forEach(m => {
-      m.style.display = 'none';
-    });
-  }
-  
-  menuBtn.dataset.menuId = menu.dataset.menuId;
-  
-  menuBtn.onclick = (e) => {
+  menu._menuBtn = menuBtn;
+
+  menuBtn.addEventListener('click', (e) => {
     e.stopPropagation();
     const isOpen = menu.style.display === 'block';
-    closeAllMenus();
-    
-    if (!isOpen) {
-      // Calculate menu position relative to menu button
-      const rect = menuBtn.getBoundingClientRect();
-      const popupRect = document.body.getBoundingClientRect();
-      
-      // Position menu below the button, aligned to the right
-      let top = rect.bottom + 4;
-      let left = rect.right - 120; // Align right edge
-      
-      // Temporarily show menu to get its dimensions
-      menu.style.display = 'block';
-      const menuRect = menu.getBoundingClientRect();
-      
-      // Check if menu would go off bottom of popup
-      if (top + menuRect.height > popupRect.bottom) {
-        // Show above instead
-        top = rect.top - menuRect.height - 4;
-        // Ensure it doesn't go above popup
-        if (top < popupRect.top) {
-          top = popupRect.top + 4;
-        }
-      }
-      
-      // Check if menu would go off left edge
-      if (left < popupRect.left) {
-        left = popupRect.left + 4;
-      }
-      
-      // Check if menu would go off right edge
-      if (left + menuRect.width > popupRect.right) {
-        left = popupRect.right - menuRect.width - 4;
-      }
-      
-      menu.style.top = `${top}px`;
-      menu.style.left = `${left}px`;
-    } else {
-      menu.style.display = 'none';
-    }
-  };
-  
-  // Store reference to menu button for closing logic
-  menu._menuBtn = menuBtn;
-  
-  // Use a single global listener with event delegation (more efficient)
+    document.querySelectorAll('.link-context-menu').forEach((m) => { m.style.display = 'none'; });
+    if (isOpen) return;
+    const rect = menuBtn.getBoundingClientRect();
+    menu.style.display = 'block';
+    const menuRect = menu.getBoundingClientRect();
+    let top = rect.bottom + 4;
+    let left = rect.right - menuRect.width;
+    if (top + menuRect.height > window.innerHeight) top = Math.max(4, rect.top - menuRect.height - 4);
+    if (left < 4) left = 4;
+    if (left + menuRect.width > window.innerWidth - 4) left = window.innerWidth - menuRect.width - 4;
+    menu.style.top = `${top}px`;
+    menu.style.left = `${left}px`;
+  });
+
   if (!document._menuClickHandler) {
     document._menuClickHandler = (e) => {
-      document.querySelectorAll('.link-context-menu').forEach(m => {
-        const btn = m._menuBtn;
-        if (m.style.display === 'block' && !m.contains(e.target) && e.target !== btn && !btn?.contains(e.target)) {
-          m.style.display = 'none';
-        }
+      document.querySelectorAll('.link-context-menu').forEach((m) => {
+        if (m.style.display === 'block' && !m.contains(e.target) && !m._menuBtn?.contains(e.target)) m.style.display = 'none';
       });
     };
     document.addEventListener('click', document._menuClickHandler, true);
   }
-  
-  actionButtons.appendChild(qrBtn);
-  actionButtons.appendChild(menuBtn);
-  
-  topSection.appendChild(leftContent);
-  topSection.appendChild(actionButtons);
-  
-  // Bottom section with dates and long URL
+
+  actionButtons.append(qrBtn, menuBtn);
+  topSection.append(leftContent, actionButtons);
+
   const bottomSection = document.createElement('div');
-  bottomSection.style.cssText = 'display:flex; width:100%; height:16px; gap:6px; text-sm; align-items:center;';
-  
-  const createdDate = document.createElement('span');
-  createdDate.style.cssText = 'display:inline-flex; align-items:center; line-height:1.25; whitespace:nowrap;';
-  createdDate.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px; color: rgb(107, 114, 128);"><path d="M8 2v4"></path><path d="M16 2v4"></path><rect width="18" height="18" x="3" y="4" rx="2"></rect><path d="M3 10h18"></path><path d="M10 16h4"></path><path d="M12 14v4"></path></svg>${formatDateTime(link.createdAt)}`;
-  
-  const separator1 = document.createElement('div');
-  separator1.style.cssText = `shrink-0; background:${c.separator}; width:1px; height:100%;`;
-  
-  const expiresDate = document.createElement('span');
-  expiresDate.style.cssText = 'display:inline-flex; align-items:center; line-height:1.25; whitespace:nowrap;';
-  if (link.expiration) {
-    expiresDate.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px; color: rgb(107, 114, 128);"><path d="M5 22h14"></path><path d="M5 2h14"></path><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"></path><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"></path></svg>${formatDateTime(link.expiration)}`;
-  } else {
-    expiresDate.style.display = 'none';
-  }
-  
-  const separator2 = document.createElement('div');
-  separator2.style.cssText = `shrink-0; background:${c.separator}; width:1px; height:100%;`;
-  if (!link.expiration) {
-    separator2.style.display = 'none';
-  }
-  
-  const longUrl = document.createElement('span');
-  longUrl.style.cssText = `color:${c.textMuted}; word-break:break-all; line-height:1.2; max-height:2.4em; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; font-size:12px;`;
-  longUrl.textContent = link.url;
-  
+  bottomSection.style.cssText = 'display:flex;width:100%;min-width:0;gap:6px;align-items:flex-start;';
+  const makeDate = (svg, value) => {
+    const span = document.createElement('span');
+    span.style.cssText = 'display:inline-flex;align-items:center;line-height:1.25;white-space:nowrap;font-size:12px;';
+    span.innerHTML = svg;
+    const text = document.createElement('span');
+    text.textContent = value;
+    span.appendChild(text);
+    return span;
+  };
+  const createdDate = makeDate('<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px;color:#6b7280;"><path d="M8 2v4"></path><path d="M16 2v4"></path><rect width="18" height="18" x="3" y="4" rx="2"></rect><path d="M3 10h18"></path></svg>', formatDateTime(link.createdAt));
   bottomSection.appendChild(createdDate);
   if (link.expiration) {
-    bottomSection.appendChild(separator1);
-    bottomSection.appendChild(expiresDate);
-    bottomSection.appendChild(separator2);
-  } else {
-    bottomSection.appendChild(separator1);
+    const separator = document.createElement('div');
+    separator.style.cssText = `flex-shrink:0;background:${c.separator};width:1px;align-self:stretch;`;
+    const expiresDate = makeDate('<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px;color:#6b7280;"><path d="M5 22h14"></path><path d="M5 2h14"></path><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"></path><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"></path></svg>', formatDateTime(link.expiration));
+    bottomSection.append(separator, expiresDate);
   }
-  bottomSection.appendChild(longUrl);
-  
-  item.appendChild(topSection);
-  item.appendChild(bottomSection);
-  
-  item.addEventListener('click', (e) => {
-    // Prevent click if clicking on action buttons or menu
-    if (e.target.closest('button') || e.target.closest('.link-context-menu')) {
-      return;
+  const separator2 = document.createElement('div');
+  separator2.style.cssText = `flex-shrink:0;background:${c.separator};width:1px;align-self:stretch;`;
+  const visitsEl = document.createElement('span');
+  visitsEl.style.cssText = `color:${c.textMuted};font-size:12px;white-space:nowrap;display:none;`;
+  if (link.id != null) {
+    visitsEl.dataset.visitsFor = String(link.id);
+    const known = linkVisits.get(String(link.id));
+    if (known != null) {
+      visitsEl.textContent = `${t('visits', 'Visits')}: ${known}`;
+      visitsEl.style.display = '';
     }
-    
-    // Immediately switch tab for instant feedback
-    lastSelectedSlug = link.slug; 
-    switchTab('analytics'); 
-    
-    // Load analytics asynchronously without blocking
-    showAnalytics(link.slug).catch(err => {
-      console.error('Failed to load analytics:', err);
-    });
+  }
+  const longUrl = document.createElement('span');
+  longUrl.className = 'link-long-url';
+  longUrl.style.cssText = `color:${c.textMuted};font-size:12px;line-height:1.2;flex:1 1 auto;min-width:0;word-break:break-all;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;`;
+  longUrl.textContent = link.url || '';
+  longUrl.title = link.url || '';
+  bottomSection.append(separator2, visitsEl, longUrl);
+
+  item.append(topSection, bottomSection);
+  item.addEventListener('click', (e) => {
+    if (e.target.closest('button') || e.target.closest('.link-context-menu')) return;
+    if (window.getSelection()?.toString()) return;
+    showAnalytics(link.slug);
   });
-  
   return item;
 }
 
-async function showAnalytics(slug) {
-  // Always show analytics panel immediately for responsiveness
-  switchTab('analytics');
-  
-  const err = document.getElementById('analytics-error');
-  err.style.display = 'none';
-  err.textContent = '';
-
-  if (slug) {
-    lastSelectedSlug = slug;
-  }
-  // Get current language for translations
-  const title = slug ? `${chrome.i18n.getMessage('titleAnalytics') || 'Analytics'}: ${slug}` : (chrome.i18n.getMessage('analyticsAllLinks') || 'Analytics: All links');
-  document.getElementById('analytics-title').textContent = title;
-  document.getElementById('metric-visits').textContent = '...';
-  document.getElementById('metric-visitors').textContent = '...';
-  document.getElementById('metric-referers').textContent = '...';
-  const ctx = document.getElementById('chart');
-  drawSparkline(ctx, [], []);
-
-  // Load data asynchronously without blocking UI
-  try {
-    const { host, token } = await readSettings();
-    if (!host || !host.trim()) {
-      err.style.display = 'block';
-      err.textContent = 'Please configure host in Settings.';
-      return;
-    }
-
-  const params = new URLSearchParams();
-  if (slug) params.set('slug', slug);
-    
-    // Load counters and views in parallel for better performance
-    const [countersData, viewsData] = await Promise.all([
-      apiCall(`api/stats/counters?${params.toString()}`).catch(e => {
-        console.error('Counters error:', e);
-        return null;
-      }),
-      apiCall(`api/stats/views?${new URLSearchParams({ unit: 'day', clientTimezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Etc/UTC', ...(slug ? { slug } : {}) }).toString()}`).catch(e => {
-        console.error('Views error:', e);
-        return null;
-      })
-    ]);
-
-    // Update counters
-    if (countersData) {
-    let row = null;
-      if (Array.isArray(countersData)) {
-        row = countersData[0] || null;
-      } else if (countersData && Array.isArray(countersData.data)) {
-        row = countersData.data[0] || null;
-      } else if (countersData && typeof countersData === 'object') {
-        row = countersData;
-    }
-    document.getElementById('metric-visits').textContent = row?.visits ?? '0';
-    document.getElementById('metric-visitors').textContent = row?.visitors ?? '0';
-    document.getElementById('metric-referers').textContent = row?.referers ?? '0';
-    } else {
-    err.style.display = 'block';
-      err.textContent = 'Failed to load counters';
-    }
-
-    // Update sparkline
-    if (viewsData) {
-    let values = [];
-      if (Array.isArray(viewsData)) {
-        values = viewsData.map(p => Number(p.visits || 0));
-      } else if (viewsData && Array.isArray(viewsData.data)) {
-        values = viewsData.data.map(p => Number(p.visits || 0));
-    }
-    // Build date labels for tooltip using local date
-    const labels = [];
-    try {
-      const now = Date.now();
-      const n = values.length;
-      // Approximate labels as last n days
-      for (let i = 0; i < n; i++) {
-        const d = new Date(now - (n - 1 - i) * 24 * 3600 * 1000);
-        labels.push(d.toLocaleDateString());
-      }
-    } catch (_) {}
-    drawSparkline(ctx, values, labels);
-    } else {
-      if (err.textContent) {
-        err.textContent += ' | Failed to load views';
-      } else {
-        err.style.display = 'block';
-        err.textContent = 'Failed to load views';
-      }
-    }
-  } catch (e) {
-    err.style.display = 'block';
-    err.textContent = `Error: ${e?.message || e}`;
-  }
-}
-
-// Edit link function
 async function editLink(link) {
-  // Switch to create tab and populate fields
   switchTab('create');
-  
-   // Populate the form with existing link data
-   document.getElementById('input-url').value = link.url;
-   document.getElementById('input-slug').value = link.slug;
-   document.getElementById('input-comment').value = link.comment || '';
-  
-  if (link.expiration && link.expiration > 0) {
-    const expirationDate = new Date(link.expiration * 1000);
-    const localDateTime = expirationDate.toISOString().slice(0, 16);
-    document.getElementById('input-expiration').value = localDateTime;
-  } else {
-    document.getElementById('input-expiration').value = '';
+  editingLink = { ...link };
+  $('input-url').value = link.url || '';
+  $('input-slug').value = link.slug || '';
+  slugIsAuto = false;
+  $('input-comment').value = link.comment || '';
+  $('input-password').value = '';
+  $('input-password-clear').checked = false;
+  $('password-clear-row').style.display = 'flex';
+  $('input-tags').value = Array.isArray(link.tags) ? link.tags.join(', ') : '';
+  $('input-title').value = link.title || '';
+  $('input-description').value = link.description || '';
+  $('input-apple').value = link.apple || '';
+  $('input-google').value = link.google || '';
+  $('input-redirect-query').checked = !!link.redirectWithQuery;
+  $('input-unsafe').checked = !!link.unsafe;
+  $('input-cloaking').checked = !!link.cloaking;
+  const expirationMs = S.toEpochMs(link.expiration);
+  $('input-expiration').value = expirationMs ? S.toLocalDateTimeValue(expirationMs) : '';
+  if (link.comment || expirationMs || link.apple || link.google || link.redirectWithQuery || link.unsafe || link.cloaking || link.title || link.description || (Array.isArray(link.tags) && link.tags.length)) {
+    $('advanced-options').style.display = 'grid';
+    $('toggle-advanced').textContent = t('simple', 'Simple');
   }
-  
-  const slugInput = document.getElementById('input-slug');
-  const randomBtn = document.getElementById('generate-slug');
-  if (slugInput) {
-    slugInput.readOnly = true;
-    slugInput.style.background = isDarkMode() ? '#1A1A1A' : '#f9fafb';
-    slugInput.style.color = isDarkMode() ? '#cbd5e1' : '#6b7280';
-    slugInput.title = chrome.i18n.getMessage('slugCannotChange') || 'This option cannot be changed';
-  }
-  if (randomBtn) {
-    randomBtn.disabled = true;
-    randomBtn.style.opacity = '0.5';
-    randomBtn.title = chrome.i18n.getMessage('randomDisabled') || 'Random generation disabled in edit mode';
-  }
-  
-  const createBtn = document.getElementById('create');
+  const slugInput = $('input-slug');
+  const randomBtn = $('generate-slug');
+  slugInput.readOnly = true;
+  slugInput.title = t('slugCannotChange', 'This option cannot be changed');
+  randomBtn.disabled = true;
+  randomBtn.style.opacity = '0.5';
+  randomBtn.title = t('randomDisabled', 'This option cannot be changed');
+  const createBtn = $('create');
   createBtn.dataset.editing = 'true';
   createBtn.dataset.originalSlug = link.slug;
-  await updateButtonText();
-  
-  const result = document.getElementById('result');
-  if (result) result.textContent = `${chrome.i18n.getMessage('editing') || 'Editing'}: ${link.slug}`;
+  updateButtonText();
+  showToast(`${t('editing', 'Editing')}: ${link.slug}`);
 }
 
 async function deleteLink(slug) {
-  const dialog = document.createElement('div');
-  const c = themeColors();
-  dialog.style = `position:fixed; top:0; left:0; right:0; bottom:0; background:${c.overlay}; display:flex; align-items:center; justify-content:center; z-index:1000;`;
-  
-  const dialogContent = document.createElement('div');
-  dialogContent.style = `background:${c.cardBg}; color:${c.text}; border-radius:12px; padding:20px; margin:20px; box-shadow:0 10px 25px rgba(0,0,0,0.2); border:1px solid ${c.border};`;
-  
-  const tDeleteLink = chrome.i18n.getMessage('deleteLink') || 'Delete Link';
-  const tConfirmDelete = chrome.i18n.getMessage('confirmDelete') || 'Are you sure you want to delete';
-  const tConfirmDeleteSuffix = chrome.i18n.getMessage('confirmDeleteSuffix') || '? This action cannot be undone.';
-  const tCancel = chrome.i18n.getMessage('cancel') || 'Cancel';
-  const tDelete = chrome.i18n.getMessage('delete') || 'Delete';
-
-  dialogContent.innerHTML = `
-    <div style="font-weight:600; font-size:16px; margin-bottom:8px; color:${c.text};">${tDeleteLink}</div>
-    <div style="color:${c.textMuted}; font-size:14px; margin-bottom:20px; text-align:center;">${tConfirmDelete} "${slug}"${tConfirmDeleteSuffix}</div>
-    <div style="display:flex; gap:8px; justify-content:flex-end;">
-      <button id="cancel-delete" style="padding:8px 16px; border:1px solid ${c.borderSoft}; border-radius:8px; background:${c.secondary}; color:${c.textSecondary}; cursor:pointer; font-size:14px;">${tCancel}</button>
-      <button id="confirm-delete" style="padding:8px 16px; border:1px solid #dc2626; border-radius:8px; background:#dc2626; color:#fff; cursor:pointer; font-size:14px;">${tDelete}</button>
-    </div>
-  `;
-  
-  dialog.appendChild(dialogContent);
-  document.body.appendChild(dialog);
-  
-  return new Promise((resolve) => {
-    document.getElementById('cancel-delete').addEventListener('click', () => {
-      document.body.removeChild(dialog);
-      resolve(false);
-    });
-    
-    document.getElementById('confirm-delete').addEventListener('click', () => {
-      document.body.removeChild(dialog);
-      resolve(true);
-    });
-  }).then(async (confirmed) => {
-    if (!confirmed) return;
-  
-    try {
-      await apiCall('api/link/delete', 'POST', { slug });
-      
-      await renderLinks();
-      
-      const result = document.getElementById('result');
-      result.textContent = `✅ Deleted: ${slug}`;
-    } catch (e) {
-      const result = document.getElementById('result');
-      result.textContent = `Error deleting link: ${e?.message || e}`;
-    }
-  });
-}
-
-document.getElementById('refresh')?.addEventListener('click', () => renderLinks());
-
-const tabs = ['create', 'links', 'analytics', 'settings'];
-let lastSelectedSlug = null;
-let linksCursor = null;
-let isLoadingMore = false;
-let renderedSlugs = new Set();
-
-function formatDateTime(ts) {
-  if (!ts) return '';
-  let ms = Number(ts);
-  if (ms < 1e12) ms = ms * 1000;
-  try { 
-    const date = new Date(ms);
-    return date.toLocaleDateString();
-  } catch (_) { 
-    return String(ts); 
+  const confirmed = await showInfoDialog(
+    t('deleteLink', 'Delete Link'),
+    `${t('confirmDelete', 'Are you sure you want to delete')} "${slug}"${t('confirmDeleteSuffix', '? This action cannot be undone.')}`,
+    [
+      { id: 'cancel', label: t('cancel', 'Cancel') },
+      { id: 'confirm', label: t('delete', 'Delete'), primary: true },
+    ],
+  );
+  if (confirmed !== 'confirm') return;
+  try {
+    await apiCall('api/link/delete', 'POST', { slug });
+    loadedLinks = loadedLinks.filter((link) => link.slug !== slug);
+    paintLinksList();
+    showToast(`${t('linkDeleted', 'Deleted')}: ${slug}`, 'success');
+    renderLinks(true);
+  } catch (error) {
+    showToast(`${t('failed', 'Failed')}: ${error?.message || error}`, 'error');
   }
 }
-let skipAutofillOnce = false;
-function switchTab(name) {
-  for (const t of tabs) {
-    const btn = document.querySelector(`[data-tab="${t}"]`);
-    const panel = document.getElementById(`panel-${t}`);
-    if (!btn || !panel) continue;
-    const active = t === name;
-    
-    if (active) {
-      panel.style.display = t === 'links' ? 'grid' : 'block';
-      requestAnimationFrame(() => {
-        panel.style.opacity = '0';
-        panel.style.transform = 'translateY(4px)';
-        requestAnimationFrame(() => {
-          panel.style.transition = 'opacity 0.2s ease, transform 0.2s ease';
-          panel.style.opacity = '1';
-          panel.style.transform = 'translateY(0)';
-        });
-      });
+
+/* ---------- analytics ---------- */
+async function showAnalytics(slug) {
+  const mySeq = ++analyticsSeq;
+  switchTab('analytics');
+  const err = $('analytics-error');
+  err.style.display = 'none';
+  err.textContent = '';
+  if (slug) lastSelectedSlug = slug;
+  $('analytics-title').textContent = slug
+    ? `${t('titleAnalytics', 'Analytics')}: ${slug}`
+    : t('analyticsAllLinks', 'Analytics: All links');
+  $('metric-visits').textContent = '...';
+  $('metric-visitors').textContent = '...';
+  $('metric-referers').textContent = '...';
+  drawSparkline($('chart'), [], []);
+
+  try {
+    const { host, token } = await readSettings();
+    if (!S.isConfigured(host, token)) {
+      if (mySeq !== analyticsSeq) return;
+      err.style.display = 'block';
+      err.textContent = t('configureHostFirst', 'Please configure host in Settings.');
+      $('metric-visits').textContent = '-';
+      $('metric-visitors').textContent = '-';
+      $('metric-referers').textContent = '-';
+      return;
+    }
+    const params = new URLSearchParams();
+    if (slug) params.set('slug', slug);
+    const viewsParams = new URLSearchParams({
+      unit: 'day',
+      clientTimezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Etc/UTC',
+      ...(slug ? { slug } : {}),
+    });
+    const [countersData, viewsData] = await Promise.all([
+      apiCall(`api/stats/counters?${params.toString()}`).catch(() => null),
+      apiCall(`api/stats/views?${viewsParams.toString()}`).catch(() => null),
+    ]);
+    if (mySeq !== analyticsSeq) return;
+
+    if (countersData) {
+      let row = null;
+      if (Array.isArray(countersData)) row = countersData[0] || null;
+      else if (Array.isArray(countersData.data)) row = countersData.data[0] || null;
+      else if (typeof countersData === 'object') row = countersData;
+      $('metric-visits').textContent = row?.visits ?? '0';
+      $('metric-visitors').textContent = row?.visitors ?? '0';
+      $('metric-referers').textContent = row?.referers ?? '0';
     } else {
-      panel.style.display = 'none';
-      panel.style.opacity = '1';
-      panel.style.transform = 'translateY(0)';
-    }
-    
-    const c = themeColors();
-    if (active) {
-      btn.classList.add('active');
-    } else {
-      btn.classList.remove('active');
-    }
-    btn.style.background = active ? c.primary : 'transparent';
-    btn.style.color = active ? '#fff' : c.textMuted;
-  }
-  applyThemeToStaticElements();
-  
-  if (name === 'create') {
-    const supportHint = document.getElementById('support-hint');
-    if (supportHint) {
-      const hasShownSupport = localStorage.getItem('support-hint-shown');
-      const createCount = parseInt(localStorage.getItem('create-count') || '0');
-      
-      if (!hasShownSupport || (createCount > 0 && createCount % 3 === 0)) {
-        supportHint.style.display = 'block';
-        supportHint.style.opacity = '1';
-        supportHint.style.transform = 'translateY(0)';
-      } else {
-        supportHint.style.display = 'none';
-      }
-    }
-  } else {
-    const supportHint = document.getElementById('support-hint');
-    if (supportHint) {
-      supportHint.style.display = 'none';
-    }
-  }
-}
-
-document.getElementById('tab-create')?.addEventListener('click', async () => {
-  const createBtn = document.getElementById('create');
-  const isEditing = createBtn?.dataset.editing === 'true';
-
-  if (!isEditing) {
-    const inputUrl = document.getElementById('input-url');
-    const slugInput = document.getElementById('input-slug');
-    
-    if (skipAutofillOnce || (!inputUrl.value.trim() && !slugInput.value.trim())) {
-    document.getElementById('input-url').value = '';
-    document.getElementById('input-slug').value = '';
-    document.getElementById('input-comment').value = '';
-    document.getElementById('input-expiration').value = '';
-    document.getElementById('result').textContent = '';
+      $('metric-visits').textContent = '-';
+      $('metric-visitors').textContent = '-';
+      $('metric-referers').textContent = '-';
+      err.style.display = 'block';
+      err.textContent = t('failedToLoad', 'Failed to load');
     }
 
-    const randomBtn = document.getElementById('generate-slug');
-    if (slugInput) {
-      slugInput.readOnly = false;
-      slugInput.style.background = '';
-      slugInput.style.color = '';
-      slugInput.title = '';
-    }
-    if (randomBtn) {
-      randomBtn.disabled = false;
-      randomBtn.style.opacity = '';
-      randomBtn.title = '';
-    }
-
-    if (!skipAutofillOnce && !slugInput.value.trim()) {
-      slugInput.value = generateRandomSlug();
-    }
-
-    try {
-      const { autoDetectUrl } = await readSettings();
-      if (!skipAutofillOnce && inputUrl && autoDetectUrl && !inputUrl.value.trim()) {
-        const activeUrl = await getActiveTabUrl();
-        if (activeUrl && /^https?:\/\//i.test(activeUrl)) {
-          inputUrl.value = activeUrl;
-          inputUrl.classList.remove('error');
-        }
-      }
-    } catch (_) {}
-  }
-
-  if (skipAutofillOnce) skipAutofillOnce = false;
-
-  lastSelectedSlug = null;
-  switchTab('create');
-});
-document.getElementById('tab-links')?.addEventListener('click', async () => {
-  lastSelectedSlug = null;
-  try {
-    await renderLinks();
-  } finally {
-    switchTab('links');
-  }
-});
-document.getElementById('tab-analytics')?.addEventListener('click', () => {
-  showAnalytics(lastSelectedSlug);
-});
-document.getElementById('tab-settings')?.addEventListener('click', async () => {
-  lastSelectedSlug = null;
-  const { host, token, autoDetectUrl, showContextMenu } = await readSettings();
-  const hostEl = document.getElementById('setting-host');
-  if (hostEl) hostEl.value = host || '';
-  const tokenEl = document.getElementById('setting-token');
-  if (tokenEl) tokenEl.value = token || '';
-  const chk = document.getElementById('setting-auto-detect');
-  if (chk) chk.checked = !!autoDetectUrl;
-  const chkCtx = document.getElementById('setting-show-context');
-  if (chkCtx) chkCtx.checked = !!showContextMenu;
-  document.getElementById('setting-status').textContent = '';
-  switchTab('settings');
-});
-
-document.getElementById('setting-host')?.addEventListener('blur', () => {
-  const input = document.getElementById('setting-host');
-  const rawHost = input.value.trim();
-  
-  if (rawHost) {
-    const normalizedHost = normalizeHostUrl(rawHost);
-    if (normalizedHost && validateHostUrl(normalizedHost)) {
-      input.value = normalizedHost;
-      const s = document.getElementById('setting-status');
-      s.textContent = `Normalized: ${normalizedHost}`;
-      setTimeout(() => { s.textContent = ''; }, 2000);
-    }
-  }
-});
-switchTab('create');
-
-async function updateButtonText() {
-  const createBtn = document.getElementById('create');
-  const openBtn = document.getElementById('open');
-  if (!createBtn) return;
-  const isEditing = createBtn.dataset.editing === 'true';
-  if (isEditing) {
-    createBtn.textContent = chrome.i18n.getMessage('save') || 'Save';
-    if (openBtn) openBtn.textContent = chrome.i18n.getMessage('cancel') || 'Cancel';
-  } else {
-    createBtn.textContent = chrome.i18n.getMessage('createCopy') || 'Create & Copy';
-    if (openBtn) openBtn.textContent = chrome.i18n.getMessage('dashboard') || 'Dashboard';
-  }
-}
-
-document.getElementById('create')?.addEventListener('click', async (e) => {
-  e.preventDefault();
-  e.stopPropagation();
-  await createViaAPI();
-});
-
-
-function localizePage() {
-  const getMsg = (key) => chrome.i18n.getMessage(key) || '';
-  const replaceIfMsg = (val) => {
-    if (typeof val !== 'string') return val;
-    const m = val.match(/^__MSG_([A-Za-z0-9_\-]+)__$/);
-    return m ? (getMsg(m[1]) || val) : val;
-  };
-  document.querySelectorAll('body *').forEach((el) => {
-    try {
-      if (el.childNodes && el.childNodes.length > 0) {
-        el.childNodes.forEach((n) => {
-          if (n.nodeType === 3) {
-            const original = n.nodeValue || '';
-            let updated = original;
-            updated = updated.replace(/__MSG_([A-Za-z0-9_\-]+)__/g, (_match, k) => getMsg(k) || _match);
-            if (updated !== original) n.nodeValue = updated;
-          }
-        });
-      } else if (el.childNodes && el.childNodes.length === 1 && el.childNodes[0].nodeType === 3) {
-        const text = el.textContent?.trim();
-        const replaced = replaceIfMsg(text);
-        if (replaced !== text && typeof replaced === 'string') el.textContent = replaced;
-      }
-      ['placeholder','aria-label','title'].forEach((attr) => {
-        if (el.hasAttribute && el.hasAttribute(attr)) {
-          const v = el.getAttribute(attr);
-          const nv = replaceIfMsg(v);
-          if (nv !== v) el.setAttribute(attr, nv);
-        }
+    if (viewsData) {
+      const points = Array.isArray(viewsData) ? viewsData : (Array.isArray(viewsData.data) ? viewsData.data : []);
+      const values = points.map((p) => Number(p.visits || 0));
+      const labels = points.map((p, i) => {
+        const ms = S.toEpochMs(p.time ?? p.date ?? p.timestamp ?? p.createdAt);
+        if (ms) return new Date(ms).toLocaleDateString();
+        const d = new Date(Date.now() - (values.length - 1 - i) * 24 * 3600 * 1000);
+        return d.toLocaleDateString();
       });
-    } catch (_) {}
-  });
+      drawSparkline($('chart'), values, labels);
+    } else if (!err.textContent) {
+      err.style.display = 'block';
+      err.textContent = t('failedToLoad', 'Failed to load');
+    }
+  } catch (error) {
+    if (mySeq !== analyticsSeq) return;
+    err.style.display = 'block';
+    err.textContent = `${t('failed', 'Failed')}: ${error?.message || error}`;
+    $('metric-visits').textContent = '-';
+    $('metric-visitors').textContent = '-';
+    $('metric-referers').textContent = '-';
+  }
 }
-
-document.addEventListener('DOMContentLoaded', async () => {
-  const slugInput = document.getElementById('input-slug');
-  if (slugInput && !slugInput.value.trim()) {
-    slugInput.value = generateRandomSlug();
-  }
-  
-  const { autoDetectUrl, showContextMenu } = await readSettings();
-  try { localizePage(); } catch (_) {}
-  
-  try {
-    const shortKeyLabel = document.getElementById('label-short-key');
-    const longUrlLabel = document.getElementById('label-long-url');
-    const randomBtn = document.getElementById('generate-slug');
-    const createBtn = document.getElementById('create');
-    const advancedBtn = document.getElementById('toggle-advanced');
-    const dashboardBtn = document.getElementById('open');
-    
-    if (shortKeyLabel) shortKeyLabel.textContent = chrome.i18n.getMessage('shortKey') || 'Short Key';
-    if (longUrlLabel) longUrlLabel.textContent = chrome.i18n.getMessage('longUrl') || 'Long URL';
-    if (randomBtn) randomBtn.textContent = chrome.i18n.getMessage('random') || 'Random';
-    if (createBtn) createBtn.textContent = chrome.i18n.getMessage('createCopy') || 'Create & Copy';
-    if (advancedBtn) advancedBtn.textContent = chrome.i18n.getMessage('advanced') || 'Advanced';
-    if (dashboardBtn) dashboardBtn.textContent = chrome.i18n.getMessage('dashboard') || 'Dashboard';
-  } catch (_) {}
-  
-  try { chrome.runtime.sendMessage({ type: 'updateContextMenu' }); } catch (_) {}
-  const autoChk = document.getElementById('setting-auto-detect');
-  const ctxChk = document.getElementById('setting-show-context');
-  if (autoChk && typeof autoDetectUrl === 'undefined') autoChk.checked = true; else if (autoChk) autoChk.checked = !!autoDetectUrl;
-  if (ctxChk && typeof showContextMenu === 'undefined') ctxChk.checked = true; else if (ctxChk) ctxChk.checked = !!showContextMenu;
-  
-  try {
-    const inputUrl = document.getElementById('input-url');
-    if (inputUrl && autoDetectUrl && !inputUrl.value.trim()) {
-      const activeUrl = await getActiveTabUrl();
-      if (activeUrl && /^https?:\/\//i.test(activeUrl)) {
-        inputUrl.value = activeUrl;
-        inputUrl.classList.remove('error');
-      }
-    }
-  } catch (_) {}
-  
-  const urlInput = document.getElementById('input-url');
-  if (urlInput) {
-    urlInput.addEventListener('focus', () => {
-      const createBtn = document.getElementById('create');
-      const isEditing = createBtn?.dataset.editing === 'true';
-      if (!isEditing && urlInput.value) {
-        urlInput.value = '';
-      }
-      urlInput.classList.remove('error');
-    });
-    urlInput.addEventListener('input', () => {
-      urlInput.classList.remove('error');
-    });
-  }
-  const showAdvanced = (await chrome.storage.local.get('showAdvanced')).showAdvanced;
-  const advanced = document.getElementById('advanced-options');
-  const toggle = document.getElementById('toggle-advanced');
-  if (typeof showAdvanced !== 'undefined') {
-    advanced.style.display = showAdvanced ? 'grid' : 'none';
-    toggle.textContent = showAdvanced ? (chrome.i18n.getMessage('simple') || 'Simple') : (chrome.i18n.getMessage('advanced') || 'Advanced');
-  }
-  
-  const supportHint = document.getElementById('support-hint');
-  if (supportHint) {
-    const hasShownSupport = localStorage.getItem('support-hint-shown');
-    const createCount = parseInt(localStorage.getItem('create-count') || '0');
-    
-    const createTab = document.getElementById('tab-create');
-    const isCreateTabActive = createTab && createTab.classList.contains('active');
-    
-    if (isCreateTabActive && (!hasShownSupport || (createCount > 0 && createCount % 3 === 0))) {
-      supportHint.style.display = 'block';
-      supportHint.style.opacity = '1';
-      supportHint.style.transform = 'translateY(0)';
-    }
-  }
-});
 
 const chartState = new WeakMap();
-
-function drawSparkline(canvas, values, labels = []) {
-  if (!canvas || !canvas.getContext) return;
+function setupCanvas(canvas) {
+  const rect = canvas.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  const cssWidth = rect.width || 280;
+  const cssHeight = rect.height || 80;
+  canvas.width = Math.round(cssWidth * dpr);
+  canvas.height = Math.round(cssHeight * dpr);
   const ctx = canvas.getContext('2d');
-  const w = canvas.width, h = canvas.height;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx, w: cssWidth, h: cssHeight };
+}
+function drawSparklineBase(canvas, values) {
+  if (!canvas?.getContext) return;
+  const { ctx, w, h } = setupCanvas(canvas);
   ctx.clearRect(0, 0, w, h);
-  if (!values || !values.length) {
+  if (!values?.length) {
     ctx.fillStyle = isDarkMode() ? '#9aa1ac' : '#94a3b8';
-    ctx.fillText('No data', 8, h/2);
+    ctx.fillText('No data', 8, h / 2);
     return;
   }
   const max = Math.max(...values) || 1;
-  const step = w / (values.length - 1 || 1);
-
-  ctx.strokeStyle = themeColors().chartStroke;
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  values.forEach((v, i) => {
-    const x = i * step;
-    const y = h - (v / max) * (h - 4) - 2;
-    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  const step = values.length > 1 ? w / (values.length - 1) : 0;
+  const point = (i) => ({
+    x: values.length > 1 ? i * step : w / 2,
+    y: h - (values[i] / max) * (h - 8) - 4,
   });
-  ctx.stroke();
   const gradient = ctx.createLinearGradient(0, 0, 0, h);
   gradient.addColorStop(0, themeColors().chartFillTop);
   gradient.addColorStop(1, 'rgba(17,24,39,0)');
-  ctx.fillStyle = gradient;
-  ctx.lineTo(w, h);
-  ctx.lineTo(0, h);
-  ctx.closePath();
-  ctx.fill();
-
-  chartState.set(canvas, { values, max, step, labels });
-
+  ctx.beginPath();
+  values.forEach((_, i) => {
+    const { x, y } = point(i);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  if (values.length > 1) {
+    ctx.lineTo(w, h);
+    ctx.lineTo(0, h);
+    ctx.closePath();
+    ctx.fillStyle = gradient;
+    ctx.fill();
+    ctx.beginPath();
+    values.forEach((_, i) => {
+      const { x, y } = point(i);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+  }
+  ctx.strokeStyle = themeColors().chartStroke;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  if (values.length === 1) {
+    const { x, y } = point(0);
+    ctx.fillStyle = themeColors().chartStroke;
+    ctx.beginPath();
+    ctx.arc(x, y, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+function drawSparkline(canvas, values, labels = []) {
+  drawSparklineBase(canvas, values);
+  if (!canvas) return;
+  chartState.set(canvas, { values, labels });
+  if (canvas.dataset.interactive) return;
+  canvas.dataset.interactive = 'true';
   if (canvas.parentElement && getComputedStyle(canvas.parentElement).position === 'static') {
     canvas.parentElement.style.position = 'relative';
   }
-
-  if (!canvas.dataset.interactive) {
-    canvas.dataset.interactive = 'true';
-    const tooltip = document.createElement('div');
-    tooltip.style.position = 'absolute';
-    tooltip.style.pointerEvents = 'none';
-    tooltip.style.background = '#0F0F0F';
-    tooltip.style.color = '#fff';
-    tooltip.style.fontSize = '11px';
-    tooltip.style.padding = '4px 6px';
-    tooltip.style.borderRadius = '6px';
-    tooltip.style.boxShadow = '0 4px 10px rgba(0,0,0,0.15)';
-    tooltip.style.transform = 'translate(-50%, -140%)';
-    tooltip.style.display = 'none';
-    canvas.parentElement?.appendChild(tooltip);
-
-    const redrawWithHighlight = (idx) => {
-      const state = chartState.get(canvas);
-      if (!state) return;
-      drawSparklineBase(canvas, state.values);
-      const { values, max, step } = state;
-      const x = idx * step;
-      const y = h - (values[idx] / max) * (h - 4) - 2;
-      ctx.strokeStyle = isDarkMode() ? 'rgba(229,231,235,0.25)' : 'rgba(17,24,39,0.25)';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(x, 0); ctx.lineTo(x, h);
-      ctx.moveTo(0, y); ctx.lineTo(w, y);
-      ctx.stroke();
-      ctx.fillStyle = themeColors().chartStroke;
-      ctx.beginPath();
-      ctx.arc(x, y, 3, 0, Math.PI*2);
-      ctx.fill();
-    };
-
-    const onMove = (ev) => {
-      const rect = canvas.getBoundingClientRect();
-      const x = ev.clientX - rect.left;
-      const state = chartState.get(canvas);
-      if (!state) return;
-      const { values, step, labels } = state;
-      if (!values || !values.length) return;
-      let idx = Math.round(x / step);
-      idx = Math.max(0, Math.min(values.length - 1, idx));
-      tooltip.style.left = `${idx * step}px`;
-      tooltip.style.top = `0px`;
-      const dateText = labels && labels[idx] ? `${labels[idx]}` : '';
-      const valueText = `${values[idx]}`;
-      tooltip.innerHTML = dateText ? `${dateText}<br>${valueText}` : valueText;
-      tooltip.style.display = 'block';
-      redrawWithHighlight(idx);
-    };
-    const onLeave = () => {
-      tooltip.style.display = 'none';
-      const state = chartState.get(canvas);
-      if (state) drawSparklineBase(canvas, state.values);
-    };
-    canvas.addEventListener('mousemove', onMove);
-    canvas.addEventListener('mouseleave', onLeave);
-  }
-}
-
-function drawSparklineBase(canvas, values) {
-  if (!canvas || !canvas.getContext) return;
-  const ctx = canvas.getContext('2d');
-  const w = canvas.width, h = canvas.height;
-  ctx.clearRect(0, 0, w, h);
-  if (!values || !values.length) {
-    ctx.fillStyle = isDarkMode() ? '#9aa1ac' : '#94a3b8';
-    ctx.fillText('No data', 8, h/2);
-    return;
-  }
-  const max = Math.max(...values) || 1;
-  const step = w / (values.length - 1 || 1);
-  ctx.strokeStyle = themeColors().chartStroke;
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  values.forEach((v, i) => {
-    const x = i * step;
-    const y = h - (v / max) * (h - 4) - 2;
-    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  const tooltip = document.createElement('div');
+  tooltip.style.cssText = 'position:absolute;pointer-events:none;background:#0F0F0F;color:#fff;font-size:11px;padding:4px 6px;border-radius:6px;box-shadow:0 4px 10px rgba(0,0,0,0.15);transform:translate(-50%,-140%);display:none;white-space:nowrap;';
+  canvas.parentElement?.appendChild(tooltip);
+  canvas.addEventListener('mousemove', (ev) => {
+    const state = chartState.get(canvas);
+    if (!state?.values?.length) return;
+    const rect = canvas.getBoundingClientRect();
+    const ratio = (ev.clientX - rect.left) / (rect.width || 1);
+    let idx = Math.round(ratio * (state.values.length - 1));
+    idx = Math.max(0, Math.min(state.values.length - 1, idx));
+    tooltip.style.left = `${state.values.length > 1 ? (idx / (state.values.length - 1)) * rect.width : rect.width / 2}px`;
+    tooltip.style.top = '0px';
+    tooltip.textContent = state.labels[idx] ? `${state.labels[idx]} · ${state.values[idx]}` : `${state.values[idx]}`;
+    tooltip.style.display = 'block';
+    drawSparklineBase(canvas, state.values);
+    const { ctx, w, h } = setupCanvas(canvas);
+    const max = Math.max(...state.values) || 1;
+    const x = state.values.length > 1 ? (idx / (state.values.length - 1)) * w : w / 2;
+    const y = h - (state.values[idx] / max) * (h - 8) - 4;
+    ctx.strokeStyle = isDarkMode() ? 'rgba(229,231,235,0.25)' : 'rgba(17,24,39,0.25)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(x, 0); ctx.lineTo(x, h);
+    ctx.moveTo(0, y); ctx.lineTo(w, y);
+    ctx.stroke();
+    ctx.fillStyle = themeColors().chartStroke;
+    ctx.beginPath();
+    ctx.arc(x, y, 3, 0, Math.PI * 2);
+    ctx.fill();
   });
-  ctx.stroke();
-  const gradient = ctx.createLinearGradient(0, 0, 0, h);
-  gradient.addColorStop(0, themeColors().chartFillTop);
-  gradient.addColorStop(1, 'rgba(17,24,39,0)');
-  ctx.fillStyle = gradient;
-  ctx.lineTo(w, h);
-  ctx.lineTo(0, h);
-  ctx.closePath();
-  ctx.fill();
+  canvas.addEventListener('mouseleave', () => {
+    tooltip.style.display = 'none';
+    const state = chartState.get(canvas);
+    if (state) drawSparklineBase(canvas, state.values);
+  });
 }
 
-document.getElementById('setting-save')?.addEventListener('click', async () => {
-  const rawHost = document.getElementById('setting-host').value.trim();
-  const token = document.getElementById('setting-token').value.trim();
-  const autoDetectUrl = !!document.getElementById('setting-auto-detect').checked;
-  const showContextMenu = !!document.getElementById('setting-show-context').checked;
-  const s = document.getElementById('setting-status');
-  
-  let normalizedHost = '';
-  if (rawHost) {
-    normalizedHost = normalizeHostUrl(rawHost);
-    if (!normalizedHost || !validateHostUrl(normalizedHost)) {
-      s.textContent = chrome.i18n.getMessage('invalidHost') || 'Invalid host format';
-  return;
-  }
-    document.getElementById('setting-host').value = normalizedHost;
-  }
-  await writeSettings({ host: normalizedHost || rawHost, token, autoDetectUrl, showContextMenu });
-  s.textContent = chrome.i18n.getMessage('saved') || 'Saved';
-  try { chrome.runtime.sendMessage({ type: 'updateContextMenu' }); } catch (_) {}
-  const hint = document.getElementById('hint-settings');
-  if (hint) hint.style.display = (token && token.length >= 8 && normalizedHost) ? 'none' : 'block';
-  setTimeout(() => { if (s.textContent === (chrome.i18n.getMessage('saved') || 'Saved')) s.textContent = ''; }, 1000);
-});
+/* ---------- tabs ---------- */
+const TABS = ['create', 'links', 'analytics', 'settings'];
+function switchTab(name) {
+  TABS.forEach((tabName) => {
+    const btn = document.querySelector(`[data-tab="${tabName}"]`);
+    const panel = $(`panel-${tabName}`);
+    if (!btn || !panel) return;
+    const active = tabName === name;
+    panel.style.display = active ? 'block' : 'none';
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-selected', active ? 'true' : 'false');
+  });
+  if (name !== 'create') $('support-hint').style.display = 'none';
+}
 
-document.getElementById('setting-test')?.addEventListener('click', async () => {
-  const s = document.getElementById('setting-status');
-  s.textContent = chrome.i18n.getMessage('testing') || 'Testing...';
+async function updateHostPrefix() {
+  const { host } = await readSettings();
+  const prefix = $('host-prefix');
+  const full = host || 'https://example.com/';
+  prefix.textContent = full.replace(/^https?:\/\//i, '');
+  prefix.title = full;
+}
+async function getActiveTabUrl() {
   try {
-    const rawHost = document.getElementById('setting-host').value.trim();
-    const token = document.getElementById('setting-token').value.trim();
-    
-    if (!rawHost) {
-      s.textContent = chrome.i18n.getMessage('enterHostFirst') || 'Please enter a host first';
-      return;
-    }
-    
-    if (!token || token.length < 8) {
-      s.textContent = chrome.i18n.getMessage('enterTokenFirst') || 'Please enter a valid token first';
-      return;
-    }
-    
-    const normalizedHost = normalizeHostUrl(rawHost);
-    if (!normalizedHost || !validateHostUrl(normalizedHost)) {
-      s.textContent = chrome.i18n.getMessage('invalidHost') || 'Invalid host format';
-      return;
-    }
-    
-    await writeSettings({ host: normalizedHost, token });
-    
-    const response = await fetch(joinApiUrl(normalizedHost, 'api/link/list?limit=1'), {
-      method: 'GET',
-      headers: {
-        'Authorization': `Bearer ${token}`,
-      },
-    });
-    
-    if (response.ok) {
-      s.textContent = `OK: ${normalizedHost}`;
-      setTimeout(() => { if (s.textContent && s.textContent.startsWith('OK:')) s.textContent = ''; }, 2000);
-    } else {
-      const errorText = await response.text();
-      s.textContent = `Failed: HTTP ${response.status} - ${errorText}`;
-    }
-  } catch (e) {
-    s.textContent = `${(chrome.i18n.getMessage('failed') || 'Failed')}: ${e?.message || e}`;
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    return tab?.url || '';
+  } catch (_) { return ''; }
+}
+async function autofillFromActiveTab() {
+  const { autoDetectUrl } = await readSettings();
+  const inputUrl = $('input-url');
+  if (skipAutofillOnce || !autoDetectUrl || inputUrl.value.trim()) return;
+  const activeUrl = await getActiveTabUrl();
+  if (activeUrl && /^https?:\/\//i.test(activeUrl)) {
+    inputUrl.value = activeUrl;
+    inputUrl.classList.remove('error');
   }
-});
+}
+
+/* ---------- settings UI ---------- */
+async function loadSettingsIntoForm() {
+  const { host, token, autoDetectUrl, showContextMenu, themeMode: mode } = await readSettings(true);
+  $('setting-host').value = host || '';
+  $('setting-token').value = token || '';
+  $('setting-auto-detect').checked = !!autoDetectUrl;
+  $('setting-show-context').checked = !!showContextMenu;
+  $('setting-theme').value = mode || 'auto';
+  $('setting-status').textContent = '';
+}
+function readSettingsForm() {
+  const rawHost = $('setting-host').value.trim();
+  const normalizedHost = rawHost ? S.normalizeHostUrl(rawHost) : '';
+  return {
+    rawHost,
+    normalizedHost,
+    token: $('setting-token').value.trim(),
+    autoDetectUrl: !!$('setting-auto-detect').checked,
+    showContextMenu: !!$('setting-show-context').checked,
+    themeMode: $('setting-theme').value || 'auto',
+  };
+}
+async function saveSettingsForm() {
+  const status = $('setting-status');
+  const form = readSettingsForm();
+  if (form.rawHost && (!form.normalizedHost || !S.validateHostUrl(form.normalizedHost))) {
+    status.textContent = t('invalidHost', 'Invalid host format');
+    return false;
+  }
+  if (form.normalizedHost) $('setting-host').value = form.normalizedHost;
+  await writeSettings({
+    host: form.normalizedHost, token: form.token,
+    autoDetectUrl: form.autoDetectUrl, showContextMenu: form.showContextMenu, themeMode: form.themeMode,
+  });
+  applyTheme();
+  await updateHostPrefix();
+  linksFetchedAt = 0;
+  let granted = true;
+  if (form.normalizedHost) granted = await requestHostAccess(form.normalizedHost);
+  await refreshConfigBanners();
+  status.textContent = granted ? t('saved', 'Saved') : `${t('saved', 'Saved')} · ${t('accessNeeded', 'Access to your Sink host is needed.')}`;
+  chrome.runtime.sendMessage({ type: 'updateContextMenu' }).catch(() => {});
+  return true;
+}
+
+/* ---------- events ---------- */
+function bindEvents() {
+  $('create').addEventListener('click', (e) => { e.preventDefault(); createViaAPI(); });
+  $('generate-slug').addEventListener('click', () => { setSlugAuto(S.generateRandomSlug()); hideSlugHint(); });
+  $('input-slug').addEventListener('blur', () => checkSlugAvailability());
+  $('ai-preview').addEventListener('click', async () => {
+    const url = S.normalizeDestinationUrl($('input-url').value);
+    if (!url) {
+      $('input-url').classList.add('error');
+      $('input-url').focus();
+      showToast(t('invalidUrl', 'Enter a valid http(s) URL'), 'error');
+      return;
+    }
+    const btn = $('ai-preview');
+    btn.disabled = true;
+    try {
+      const locale = chrome.i18n.getUILanguage ? chrome.i18n.getUILanguage() : '';
+      const data = await apiCall(`api/link/og-ai?url=${encodeURIComponent(url)}${locale ? `&locale=${encodeURIComponent(locale)}` : ''}`);
+      const title = data?.title || data?.data?.title || '';
+      const description = data?.description || data?.data?.description || '';
+      if (title) $('input-title').value = String(title).slice(0, 256);
+      if (description) $('input-description').value = String(description).slice(0, 2048);
+      if (!title && !description) showToast(t('failed', 'Failed'), 'error');
+    } catch (error) {
+      showToast(`${t('failed', 'Failed')}: ${error?.message || error}`, 'error');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+  $('input-slug').addEventListener('dblclick', () => {
+    if (!$('input-slug').readOnly) setSlugAuto(S.generateRandomSlug());
+  });
+  $('input-slug').addEventListener('input', () => {
+    slugIsAuto = false;
+    $('slug-wrap').classList.remove('error');
+  });
+  ['input-url', 'input-slug', 'input-comment', 'input-password', 'input-apple', 'input-google'].forEach((id) => {
+    $(id).addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); createViaAPI(); }
+    });
+  });
+  $('input-url').addEventListener('focus', () => {
+    $('input-url').select();
+  });
+  $('input-url').addEventListener('input', () => $('input-url').classList.remove('error'));
+  $('input-expiration').addEventListener('input', () => $('input-expiration').classList.remove('error'));
+
+  $('toggle-advanced').addEventListener('click', async () => {
+    const advanced = $('advanced-options');
+    const show = advanced.style.display === 'none';
+    advanced.style.display = show ? 'grid' : 'none';
+    $('toggle-advanced').textContent = show ? t('simple', 'Simple') : t('advanced', 'Advanced');
+    if (show) $('input-expiration').min = S.toLocalDateTimeValue(Date.now());
+    await chrome.storage.local.set({ showAdvanced: show });
+  });
+
+  $('btn-copy-result').addEventListener('click', async () => {
+    const shortUrl = $('result-area').dataset.shortUrl;
+    if (!shortUrl) return;
+    try {
+      await navigator.clipboard.writeText(shortUrl);
+      showToast(`${t('copied', 'Copied')}: ${shortUrl}`, 'success');
+    } catch (_) {
+      showToast(t('copyFailed', 'Copy failed — copy the link manually'), 'error');
+    }
+  });
+  $('btn-qr-result').addEventListener('click', () => {
+    const shortUrl = $('result-area').dataset.shortUrl;
+    if (shortUrl) showQrDialog(shortUrl, shortUrl.split('/').pop());
+  });
+  $('btn-open-result').addEventListener('click', () => {
+    const shortUrl = $('result-area').dataset.shortUrl;
+    if (shortUrl) chrome.tabs.create({ url: shortUrl });
+  });
+
+  $('open').addEventListener('click', async () => {
+    if ($('create').dataset.editing === 'true') {
+      exitEditMode(true);
+      $('result-area').style.display = 'none';
+      skipAutofillOnce = true;
+      switchTab('create');
+      return;
+    }
+    const { host } = await readSettings();
+    if (!host || !String(host).trim()) {
+      await showInfoDialog(t('titleSettings', 'Settings'), t('configureHostFirst', 'Please configure host in Settings.'), [{ id: 'open-settings', label: 'OK', primary: true }]);
+      return;
+    }
+    await chrome.tabs.create({ url: S.joinApiUrl(host, 'dashboard/links') });
+  });
+
+  $('config-banner-btn').addEventListener('click', () => { loadSettingsIntoForm(); switchTab('settings'); });
+  $('access-banner-btn').addEventListener('click', async () => {
+    const { host } = await readSettings();
+    const granted = await requestHostAccess(host);
+    await refreshConfigBanners();
+    if (granted) showToast(t('saved', 'Saved'), 'success');
+  });
+
+  $('tab-create').addEventListener('click', async () => {
+    if ($('create').dataset.editing !== 'true') {
+      if (!$('input-slug').value.trim()) setSlugAuto(S.generateRandomSlug());
+      await autofillFromActiveTab();
+    }
+    skipAutofillOnce = false;
+    lastSelectedSlug = null;
+    switchTab('create');
+  });
+  $('tab-links').addEventListener('click', () => {
+    lastSelectedSlug = null;
+    switchTab('links');
+    renderLinks(false);
+  });
+  $('tab-analytics').addEventListener('click', () => showAnalytics(lastSelectedSlug));
+  $('tab-settings').addEventListener('click', async () => {
+    lastSelectedSlug = null;
+    await loadSettingsIntoForm();
+    switchTab('settings');
+  });
+
+  $('links-search').addEventListener('input', () => {
+    searchResults = null;
+    paintLinksList();
+    if (searchTimer) clearTimeout(searchTimer);
+    searchTimer = setTimeout(runServerSearch, 300);
+  });
+  $('refresh').addEventListener('click', () => renderLinks(true));
+
+  $('setting-host').addEventListener('blur', () => {
+    const rawHost = $('setting-host').value.trim();
+    if (!rawHost) return;
+    const normalizedHost = S.normalizeHostUrl(rawHost);
+    if (normalizedHost && S.validateHostUrl(normalizedHost)) {
+      $('setting-host').value = normalizedHost;
+      $('setting-status').textContent = `Normalized: ${normalizedHost}`;
+      setTimeout(() => { if ($('setting-status').textContent.startsWith('Normalized:')) $('setting-status').textContent = ''; }, 2000);
+    }
+  });
+  $('setting-token-toggle').addEventListener('click', () => {
+    const input = $('setting-token');
+    const showing = input.type === 'text';
+    input.type = showing ? 'password' : 'text';
+    $('setting-token-toggle').textContent = showing ? t('showToken', 'Show') : t('hideToken', 'Hide');
+  });
+  $('setting-theme').addEventListener('change', async () => {
+    themeMode = $('setting-theme').value || 'auto';
+    applyTheme();
+    await writeSettings({ themeMode });
+  });
+  $('setting-save').addEventListener('click', async () => {
+    $('setting-save').disabled = true;
+    try { await saveSettingsForm(); } finally { $('setting-save').disabled = false; }
+  });
+  $('setting-test').addEventListener('click', async () => {
+    const status = $('setting-status');
+    const form = readSettingsForm();
+    if (!form.rawHost) { status.textContent = t('enterHostFirst', 'Please enter a host first'); return; }
+    if (!form.token) { status.textContent = t('enterTokenFirst', 'Please enter a valid token first'); return; }
+    if (!form.normalizedHost || !S.validateHostUrl(form.normalizedHost)) { status.textContent = t('invalidHost', 'Invalid host format'); return; }
+    $('setting-host').value = form.normalizedHost;
+    status.textContent = t('testing', 'Testing...');
+    $('setting-test').disabled = true;
+    try {
+      await requestHostAccess(form.normalizedHost);
+      await testConnection(form.normalizedHost, form.token);
+      await writeSettings({
+        host: form.normalizedHost, token: form.token,
+        autoDetectUrl: form.autoDetectUrl, showContextMenu: form.showContextMenu, themeMode: form.themeMode,
+      });
+      applyTheme();
+      await updateHostPrefix();
+      linksFetchedAt = 0;
+      await refreshConfigBanners();
+      status.textContent = t('testSaved', 'OK — settings saved');
+    } catch (error) {
+      status.textContent = `${t('failed', 'Failed')}: ${error?.message || error}`;
+    } finally {
+      $('setting-test').disabled = false;
+    }
+  });
+
+  try {
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+      if (themeMode === 'auto') applyTheme();
+    });
+  } catch (_) {}
+}
+
+/* ---------- init ---------- */
+localizePage();
+bindEvents();
+(async () => {
+  await migrateLegacySupportCounters();
+  await readSettings(true);
+  applyTheme();
+  await updateHostPrefix();
+  await refreshConfigBanners();
+  setSlugAuto(S.generateRandomSlug());
+  await autofillFromActiveTab();
+  const { showAdvanced } = await chrome.storage.local.get({ showAdvanced: false });
+  if (showAdvanced) {
+    $('advanced-options').style.display = 'grid';
+    $('toggle-advanced').textContent = t('simple', 'Simple');
+    $('input-expiration').min = S.toLocalDateTimeValue(Date.now());
+  }
+  switchTab('create');
+})();

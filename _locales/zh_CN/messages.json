@@ -1,206 +1,338 @@
 {
-   "advanced": {
-      "message": "高级"
-   },
-   "analyticsAllLinks": {
-      "message": "分析：所有链接"
-   },
-   "appDesc": {
-      "message": "在 Sink 中快速创建短链接"
-   },
-   "appName": {
-      "message": "Sink 快速缩短"
-   },
-   "autoDetect": {
-      "message": "自动检测当前标签页 URL 并填写目标 URL"
-   },
-   "cancel": {
-      "message": "取消"
-   },
-   "close": {
-      "message": "关闭"
-   },
-   "comment": {
-      "message": "备注"
-   },
-   "configureHostFirst": {
-      "message": "请在设置中配置主机。"
-   },
-   "confirmDelete": {
-      "message": "确定要删除"
-   },
-   "confirmDeleteSuffix": {
-      "message": "吗？此操作无法撤销。"
-   },
-   "contextMenuTitle": {
-      "message": "使用 Sink 快速缩短"
-   },
+  "accessNeeded": {
+    "message": "需要授权访问你的 Sink 主机，请求才能正常工作。"
+  },
+  "advanced": {
+    "message": "高级"
+  },
+  "analyticsAllLinks": {
+    "message": "分析：所有链接"
+  },
+  "appDesc": {
+    "message": "在 Sink 中快速创建短链接"
+  },
+  "appName": {
+    "message": "Sink 快速缩短"
+  },
+  "appleRedirect": {
+    "message": "iOS / macOS 跳转网址（选填）"
+  },
+  "autoDetect": {
+    "message": "自动检测当前标签页 URL 并填写目标 URL"
+  },
+  "cancel": {
+    "message": "取消"
+  },
+  "clearPassword": {
+    "message": "清除现有密码"
+  },
+  "cloaking": {
+    "message": "隐藏目标网址（Cloaking）"
+  },
+  "close": {
+    "message": "关闭"
+  },
+  "comment": {
+    "message": "备注"
+  },
+  "configureHostFirst": {
+    "message": "请在设置中配置主机。"
+  },
+  "confirmDelete": {
+    "message": "确定要删除"
+  },
+  "confirmDeleteSuffix": {
+    "message": "吗？此操作无法撤销。"
+  },
+  "contextMenuTitle": {
+    "message": "使用 Sink 快速缩短"
+  },
+  "copied": {
+    "message": "已复制"
+  },
+  "copy": {
+    "message": "复制"
+  },
+  "copyFailed": {
+    "message": "复制失败，请手动复制链接"
+  },
+  "createAnyway": {
+    "message": "仍要创建"
+  },
+  "createCopy": {
+    "message": "创建并复制"
+  },
+  "createShortLink": {
+    "message": "创建短链接"
+  },
+  "createdAndCopied": {
+    "message": "已创建并复制！"
+  },
+  "createdAt": {
+    "message": "创建于"
+  },
+  "createdOnly": {
+    "message": "创建完成！"
+  },
+  "creating": {
+    "message": "创建中..."
+  },
+  "customSlug": {
+    "message": "自定义 slug（可选）"
+  },
+  "dashboard": {
+    "message": "仪表板"
+  },
+  "delete": {
+    "message": "删除"
+  },
+  "deleteLink": {
+    "message": "删除链接"
+  },
+  "destinationUrl": {
+    "message": "目标 URL"
+  },
+  "destinationUrlRequired": {
+    "message": "目标 URL 为必填"
+  },
+  "download": {
+    "message": "下载"
+  },
+  "duplicateUrl": {
+    "message": "这个网址已有短链接"
+  },
+  "edit": {
+    "message": "编辑"
+  },
+  "editing": {
+    "message": "编辑中"
+  },
+  "enterHostFirst": {
+    "message": "请先输入主机"
+  },
+  "enterTokenFirst": {
+    "message": "请先输入有效的令牌"
+  },
+  "expiration": {
+    "message": "到期时间"
+  },
+  "expirationPast": {
+    "message": "过期时间必须在未来"
+  },
+  "expiresAt": {
+    "message": "到期"
+  },
+  "failed": {
+    "message": "失败"
+  },
+  "failedToLoad": {
+    "message": "加载失败"
+  },
+  "goToSettings": {
+    "message": "前往设置"
+  },
+  "googleRedirect": {
+    "message": "Android 跳转网址（选填）"
+  },
+  "grantAccess": {
+    "message": "授权访问"
+  },
+  "hideToken": {
+    "message": "隐藏"
+  },
+  "host": {
+    "message": "主机"
+  },
+  "invalidHost": {
+    "message": "主机格式无效"
+  },
+  "invalidSlug": {
+    "message": "短码只能包含小写英文字母、数字和连字符"
+  },
+  "invalidTags": {
+    "message": "最多 10 个标签，每个不超过 32 字符"
+  },
+  "invalidUrl": {
+    "message": "请输入有效的 http(s) 网址"
+  },
+  "linkDeleted": {
+    "message": "已删除"
+  },
+  "linkDescription": {
+    "message": "预览描述（选填）"
+  },
+  "linkPassword": {
+    "message": "链接密码（选填）"
+  },
+  "linkTags": {
+    "message": "标签（逗号分隔，最多 10 个）"
+  },
+  "linkTitle": {
+    "message": "预览标题（选填）"
+  },
+  "loading": {
+    "message": "加载中..."
+  },
+  "longUrl": {
+    "message": "长网址"
+  },
+  "manageLinks": {
+    "message": "管理你的短链接"
+  },
+  "missingToken": {
+    "message": "缺少令牌，请到设置中填写。"
+  },
+  "more": {
+    "message": "更多"
+  },
+  "noLinks": {
+    "message": "没有链接。"
+  },
+  "notConfigured": {
+    "message": "设置 Sink 主机与令牌后即可开始缩短网址。"
+  },
+  "openLink": {
+    "message": "打开"
+  },
+  "other": {
+    "message": "其他"
+  },
+  "pasteUrl": {
+    "message": "粘贴网址。slug 留空自动生成。"
+  },
+  "qrCode": {
+    "message": "二维码"
+  },
+  "quickShortenFailed": {
+    "message": "快速缩短失败"
+  },
+  "random": {
+    "message": "随机"
+  },
+  "randomDisabled": {
+    "message": "此选项无法更改"
+  },
+  "redirectWithQuery": {
+    "message": "跳转时保留查询参数"
+  },
+  "referers": {
+    "message": "来源"
+  },
+  "refresh": {
+    "message": "刷新"
+  },
+  "save": {
+    "message": "保存"
+  },
+  "saved": {
+    "message": "已保存"
+  },
+  "searchLinks": {
+    "message": "搜索短码、网址或备注"
+  },
+  "settingsDesc": {
+    "message": "在此设置您的 Sink 主机与令牌（后台登录密码）。"
+  },
+  "shortKey": {
+    "message": "短键"
+  },
+  "showContextMenu": {
+    "message": "显示快速缩短的右键菜单"
+  },
+  "showToken": {
+    "message": "显示"
+  },
+  "simple": {
+    "message": "收起"
+  },
+  "slugAvailable": {
+    "message": "短码可以使用"
+  },
+  "slugCannotChange": {
+    "message": "此选项无法更改"
+  },
+  "slugTaken": {
+    "message": "这个短码已被使用"
+  },
+  "storageNotReady": {
+    "message": "Sink 存储层尚未就绪，请稍后再试"
+  },
   "supportDev": {
     "message": "支持开发者"
-  },
-  "supportDevDesc": {
-    "message": "喜欢这个工具？请杯咖啡支持持续开发 ☕"
   },
   "supportDevAction": {
     "message": "赞助"
   },
+  "supportDevDesc": {
+    "message": "喜欢这个工具？请杯咖啡支持持续开发 ☕"
+  },
   "supportHint": {
     "message": "如果这个工具对你有帮助，考虑支持一下开发者吧！"
   },
-   "copied": {
-      "message": "已复制"
-   },
-  "copy": {
-    "message": "复制"
+  "test": {
+    "message": "测试"
   },
-   "createCopy": {
-      "message": "创建并复制"
-   },
-   "createShortLink": {
-      "message": "创建短链接"
-   },
-   "createdAndCopied": {
-      "message": "已创建并复制！"
-   },
-   "createdAt": {
-      "message": "创建于"
-   },
-   "customSlug": {
-      "message": "自定义 slug（可选）"
-   },
-   "dashboard": {
-      "message": "仪表板"
-   },
-   "delete": {
-      "message": "删除"
-   },
-   "deleteLink": {
-      "message": "删除链接"
-   },
-   "destinationUrl": {
-      "message": "目标 URL"
-   },
-   "destinationUrlRequired": {
-      "message": "目标 URL 为必填"
-   },
-   "download": {
-      "message": "下载"
-   },
-   "edit": {
-      "message": "编辑"
-   },
-   "editing": {
-      "message": "编辑中"
-   },
-   "enterHostFirst": {
-      "message": "请先输入主机"
-   },
-   "expiration": {
-      "message": "到期时间"
-   },
-   "expiresAt": {
-      "message": "到期"
-   },
-   "failed": {
-      "message": "失败"
-   },
-   "failedToLoad": {
-      "message": "加载失败"
-   },
-   "goToSettings": {
-      "message": "前往设置"
-   },
-   "host": {
-      "message": "主机"
-   },
-   "invalidHost": {
-      "message": "主机格式无效"
-   },
-   "loading": {
-      "message": "加载中..."
-   },
-   "longUrl": {
-      "message": "长网址"
-   },
-   "manageLinks": {
-      "message": "管理你的短链接"
-   },
-   "noLinks": {
-      "message": "没有链接。"
-   },
-   "other": {
-      "message": "其他"
-   },
-   "pasteUrl": {
-      "message": "粘贴网址。slug 留空自动生成。"
-   },
-   "random": {
-      "message": "随机"
-   },
-   "randomDisabled": {
-      "message": "此选项无法更改"
-   },
-   "referers": {
-      "message": "来源"
-   },
-   "refresh": {
-      "message": "刷新"
-   },
-   "save": {
-      "message": "保存"
-   },
-   "saved": {
-      "message": "已保存"
-   },
-   "settingsDesc": {
-      "message": "在此设置您的 Sink 主机与令牌（后台登录密码）。"
-   },
-   "shortKey": {
-      "message": "短键"
-   },
-   "showContextMenu": {
-      "message": "显示快速缩短的右键菜单"
-   },
-   "simple": {
-      "message": "简单"
-   },
-   "slugCannotChange": {
-      "message": "此选项无法更改"
-   },
-   "test": {
-      "message": "测试"
-   },
-   "testing": {
-      "message": "测试中..."
-   },
-   "titleAnalytics": {
-      "message": "分析"
-   },
-   "titleCreate": {
-      "message": "创建"
-   },
-   "titleLinks": {
-      "message": "链接"
-   },
-   "titleSettings": {
-      "message": "设置"
-   },
-   "token": {
-      "message": "站点令牌（后台登录密码）"
-   },
-   "updated": {
-      "message": "已更新"
-   },
-   "updatedAndCopied": {
-      "message": "已更新并复制！"
-   },
-   "visitors": {
-      "message": "访客"
-   },
-   "visits": {
-      "message": "访问次数"
-   },
-   "yourLinks": {
-      "message": "你的链接"
-   }
+  "testSaved": {
+    "message": "连接成功，设置已保存"
+  },
+  "testing": {
+    "message": "测试中..."
+  },
+  "themeAuto": {
+    "message": "跟随浏览器"
+  },
+  "themeDark": {
+    "message": "深色"
+  },
+  "themeLight": {
+    "message": "浅色"
+  },
+  "themeMode": {
+    "message": "主题模式"
+  },
+  "titleAnalytics": {
+    "message": "分析"
+  },
+  "titleCreate": {
+    "message": "创建"
+  },
+  "titleLinks": {
+    "message": "链接"
+  },
+  "titleSettings": {
+    "message": "设置"
+  },
+  "token": {
+    "message": "站点令牌（后台登录密码）"
+  },
+  "tokenPlaceholder": {
+    "message": "你的 API Token"
+  },
+  "unsafeLink": {
+    "message": "标记为不安全（显示警告页）"
+  },
+  "updated": {
+    "message": "已更新"
+  },
+  "updatedAndCopied": {
+    "message": "已更新并复制！"
+  },
+  "updatedOnly": {
+    "message": "更新完成！"
+  },
+  "urlTooLong": {
+    "message": "网址长度不可超过 16384 字符"
+  },
+  "useExisting": {
+    "message": "使用现有的"
+  },
+  "visitors": {
+    "message": "访客"
+  },
+  "visits": {
+    "message": "访问次数"
+  },
+  "yourLinks": {
+    "message": "你的链接"
+  }
 }

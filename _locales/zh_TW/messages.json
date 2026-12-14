@@ -1,206 +1,338 @@
 {
-   "advanced": {
-      "message": "進階"
-   },
-   "analyticsAllLinks": {
-      "message": "分析：所有連結"
-   },
-   "appDesc": {
-      "message": "快速建立 Sink 短連結"
-   },
-   "appName": {
-      "message": "Sink 快速縮短"
-   },
-   "autoDetect": {
-      "message": "自動偵測目前分頁網址並填入目標 URL"
-   },
-   "cancel": {
-      "message": "取消"
-   },
-   "close": {
-      "message": "關閉"
-   },
-   "comment": {
-      "message": "備註"
-   },
-   "configureHostFirst": {
-      "message": "請在設定中配置主機。"
-   },
-   "confirmDelete": {
-      "message": "確定要刪除"
-   },
-   "confirmDeleteSuffix": {
-      "message": "嗎？此操作無法返回。"
-   },
-   "contextMenuTitle": {
-      "message": "使用 Sink 快速縮短"
-   },
+  "accessNeeded": {
+    "message": "需要授權存取你的 Sink 主機，請求才能正常運作。"
+  },
+  "advanced": {
+    "message": "進階"
+  },
+  "analyticsAllLinks": {
+    "message": "分析：所有連結"
+  },
+  "appDesc": {
+    "message": "快速建立 Sink 短連結"
+  },
+  "appName": {
+    "message": "Sink 快速縮短"
+  },
+  "appleRedirect": {
+    "message": "iOS / macOS 導向網址（選填）"
+  },
+  "autoDetect": {
+    "message": "自動偵測目前分頁網址並填入目標 URL"
+  },
+  "cancel": {
+    "message": "取消"
+  },
+  "clearPassword": {
+    "message": "清除現有密碼"
+  },
+  "cloaking": {
+    "message": "隱藏目標網址（Cloaking）"
+  },
+  "close": {
+    "message": "關閉"
+  },
+  "comment": {
+    "message": "備註"
+  },
+  "configureHostFirst": {
+    "message": "請在設定中配置主機。"
+  },
+  "confirmDelete": {
+    "message": "確定要刪除"
+  },
+  "confirmDeleteSuffix": {
+    "message": "嗎？此操作無法返回。"
+  },
+  "contextMenuTitle": {
+    "message": "使用 Sink 快速縮短"
+  },
+  "copied": {
+    "message": "已複製"
+  },
+  "copy": {
+    "message": "複製"
+  },
+  "copyFailed": {
+    "message": "複製失敗，請手動複製連結"
+  },
+  "createAnyway": {
+    "message": "仍要建立"
+  },
+  "createCopy": {
+    "message": "建立並複製"
+  },
+  "createShortLink": {
+    "message": "建立短連結"
+  },
+  "createdAndCopied": {
+    "message": "已建立並複製！"
+  },
+  "createdAt": {
+    "message": "建立"
+  },
+  "createdOnly": {
+    "message": "建立完成！"
+  },
+  "creating": {
+    "message": "建立中..."
+  },
+  "customSlug": {
+    "message": "自訂 slug（選填）"
+  },
+  "dashboard": {
+    "message": "儀錶板"
+  },
+  "delete": {
+    "message": "刪除"
+  },
+  "deleteLink": {
+    "message": "刪除連結"
+  },
+  "destinationUrl": {
+    "message": "目標 URL"
+  },
+  "destinationUrlRequired": {
+    "message": "目標 URL 為必填"
+  },
+  "download": {
+    "message": "下載"
+  },
+  "duplicateUrl": {
+    "message": "這個網址已有短連結"
+  },
+  "edit": {
+    "message": "編輯"
+  },
+  "editing": {
+    "message": "正在編輯"
+  },
+  "enterHostFirst": {
+    "message": "請先輸入主機"
+  },
+  "enterTokenFirst": {
+    "message": "請先輸入有效的權杖"
+  },
+  "expiration": {
+    "message": "到期時間"
+  },
+  "expirationPast": {
+    "message": "到期時間必須在未來"
+  },
+  "expiresAt": {
+    "message": "到期"
+  },
+  "failed": {
+    "message": "失敗"
+  },
+  "failedToLoad": {
+    "message": "載入失敗"
+  },
+  "goToSettings": {
+    "message": "前往設定"
+  },
+  "googleRedirect": {
+    "message": "Android 導向網址（選填）"
+  },
+  "grantAccess": {
+    "message": "授權存取"
+  },
+  "hideToken": {
+    "message": "隱藏"
+  },
+  "host": {
+    "message": "主機"
+  },
+  "invalidHost": {
+    "message": "主機格式無效"
+  },
+  "invalidSlug": {
+    "message": "短碼只能包含小寫英文字母、數字和連字號"
+  },
+  "invalidTags": {
+    "message": "最多 10 個標籤，每個不超過 32 字元"
+  },
+  "invalidUrl": {
+    "message": "請輸入有效的 http(s) 網址"
+  },
+  "linkDeleted": {
+    "message": "已刪除"
+  },
+  "linkDescription": {
+    "message": "預覽描述（選填）"
+  },
+  "linkPassword": {
+    "message": "連結密碼（選填）"
+  },
+  "linkTags": {
+    "message": "標籤（逗號分隔，最多 10 個）"
+  },
+  "linkTitle": {
+    "message": "預覽標題（選填）"
+  },
+  "loading": {
+    "message": "載入中..."
+  },
+  "longUrl": {
+    "message": "長網址"
+  },
+  "manageLinks": {
+    "message": "管理您的短連結"
+  },
+  "missingToken": {
+    "message": "缺少權杖，請到設定中填寫。"
+  },
+  "more": {
+    "message": "更多"
+  },
+  "noLinks": {
+    "message": "沒有連結。"
+  },
+  "notConfigured": {
+    "message": "設定 Sink 主機與權杖後即可開始縮網址。"
+  },
+  "openLink": {
+    "message": "開啟"
+  },
+  "other": {
+    "message": "其他"
+  },
+  "pasteUrl": {
+    "message": "貼上網址。slug 留空自動產生。"
+  },
+  "qrCode": {
+    "message": "QR Code"
+  },
+  "quickShortenFailed": {
+    "message": "快速縮網址失敗"
+  },
+  "random": {
+    "message": "隨機"
+  },
+  "randomDisabled": {
+    "message": "此選項無法更改"
+  },
+  "redirectWithQuery": {
+    "message": "轉址時保留查詢參數"
+  },
+  "referers": {
+    "message": "來源"
+  },
+  "refresh": {
+    "message": "重新整理"
+  },
+  "save": {
+    "message": "儲存"
+  },
+  "saved": {
+    "message": "已儲存"
+  },
+  "searchLinks": {
+    "message": "搜尋短碼、網址或備註"
+  },
+  "settingsDesc": {
+    "message": "在此設定您的 Sink 主機與令牌（後台登入密碼）。"
+  },
+  "shortKey": {
+    "message": "短網址"
+  },
+  "showContextMenu": {
+    "message": "顯示快速縮短的右鍵選單"
+  },
+  "showToken": {
+    "message": "顯示"
+  },
+  "simple": {
+    "message": "收起"
+  },
+  "slugAvailable": {
+    "message": "短碼可以使用"
+  },
+  "slugCannotChange": {
+    "message": "此選項無法更改"
+  },
+  "slugTaken": {
+    "message": "這個短碼已被使用"
+  },
+  "storageNotReady": {
+    "message": "Sink 儲存層尚未就緒，請稍後再試"
+  },
   "supportDev": {
     "message": "支持開發者"
-  },
-  "supportDevDesc": {
-    "message": "喜歡這個工具？請杯咖啡支持持續開發 ☕"
   },
   "supportDevAction": {
     "message": "贊助"
   },
+  "supportDevDesc": {
+    "message": "喜歡這個工具？請杯咖啡支持持續開發 ☕"
+  },
   "supportHint": {
     "message": "如果這個工具對你有幫助，考慮支持一下開發者吧！"
   },
-   "copied": {
-      "message": "已複製"
-   },
-  "copy": {
-    "message": "複製"
+  "test": {
+    "message": "測試"
   },
-   "createCopy": {
-      "message": "建立並複製"
-   },
-   "createShortLink": {
-      "message": "建立短連結"
-   },
-   "createdAndCopied": {
-      "message": "已建立並複製！"
-   },
-   "createdAt": {
-      "message": "建立"
-   },
-   "customSlug": {
-      "message": "自訂 slug（選填）"
-   },
-   "dashboard": {
-      "message": "儀錶板"
-   },
-   "delete": {
-      "message": "刪除"
-   },
-   "deleteLink": {
-      "message": "刪除連結"
-   },
-   "destinationUrl": {
-      "message": "目標 URL"
-   },
-   "destinationUrlRequired": {
-      "message": "目標 URL 為必填"
-   },
-   "download": {
-      "message": "下載"
-   },
-   "edit": {
-      "message": "編輯"
-   },
-   "editing": {
-      "message": "正在編輯"
-   },
-   "enterHostFirst": {
-      "message": "請先輸入主機"
-   },
-   "expiration": {
-      "message": "到期時間"
-   },
-   "expiresAt": {
-      "message": "到期"
-   },
-   "failed": {
-      "message": "失敗"
-   },
-   "failedToLoad": {
-      "message": "載入失敗"
-   },
-   "goToSettings": {
-      "message": "前往設定"
-   },
-   "host": {
-      "message": "主機"
-   },
-   "invalidHost": {
-      "message": "主機格式無效"
-   },
-   "loading": {
-      "message": "載入中..."
-   },
-   "longUrl": {
-      "message": "長網址"
-   },
-   "manageLinks": {
-      "message": "管理您的短連結"
-   },
-   "noLinks": {
-      "message": "沒有連結。"
-   },
-   "other": {
-      "message": "其他"
-   },
-   "pasteUrl": {
-      "message": "貼上網址。slug 留空自動產生。"
-   },
-   "random": {
-      "message": "隨機"
-   },
-   "randomDisabled": {
-      "message": "此選項無法更改"
-   },
-   "referers": {
-      "message": "來源"
-   },
-   "refresh": {
-      "message": "重新整理"
-   },
-   "save": {
-      "message": "儲存"
-   },
-   "saved": {
-      "message": "已儲存"
-   },
-   "settingsDesc": {
-      "message": "在此設定您的 Sink 主機與令牌（後台登入密碼）。"
-   },
-   "shortKey": {
-      "message": "短網址"
-   },
-   "showContextMenu": {
-      "message": "顯示快速縮短的右鍵選單"
-   },
-   "simple": {
-      "message": "縮小"
-   },
-   "slugCannotChange": {
-      "message": "此選項無法更改"
-   },
-   "test": {
-      "message": "測試"
-   },
-   "testing": {
-      "message": "測試中..."
-   },
-   "titleAnalytics": {
-      "message": "分析"
-   },
-   "titleCreate": {
-      "message": "建立"
-   },
-   "titleLinks": {
-      "message": "連結"
-   },
-   "titleSettings": {
-      "message": "設定"
-   },
-   "token": {
-      "message": "站台令牌（後台登入密碼）"
-   },
-   "updated": {
-      "message": "已更新"
-   },
-   "updatedAndCopied": {
-      "message": "已更新並複製！"
-   },
-   "visitors": {
-      "message": "訪客"
-   },
-   "visits": {
-      "message": "造訪次數"
-   },
-   "yourLinks": {
-      "message": "您的連結"
-   }
+  "testSaved": {
+    "message": "連線成功，設定已儲存"
+  },
+  "testing": {
+    "message": "測試中..."
+  },
+  "themeAuto": {
+    "message": "依瀏覽器"
+  },
+  "themeDark": {
+    "message": "深色"
+  },
+  "themeLight": {
+    "message": "淺色"
+  },
+  "themeMode": {
+    "message": "主題模式"
+  },
+  "titleAnalytics": {
+    "message": "分析"
+  },
+  "titleCreate": {
+    "message": "建立"
+  },
+  "titleLinks": {
+    "message": "連結"
+  },
+  "titleSettings": {
+    "message": "設定"
+  },
+  "token": {
+    "message": "站台令牌（後台登入密碼）"
+  },
+  "tokenPlaceholder": {
+    "message": "你的 API Token"
+  },
+  "unsafeLink": {
+    "message": "標記為不安全（顯示警告頁）"
+  },
+  "updated": {
+    "message": "已更新"
+  },
+  "updatedAndCopied": {
+    "message": "已更新並複製！"
+  },
+  "updatedOnly": {
+    "message": "更新完成！"
+  },
+  "urlTooLong": {
+    "message": "網址長度不可超過 16384 字元"
+  },
+  "useExisting": {
+    "message": "使用現有的"
+  },
+  "visitors": {
+    "message": "訪客"
+  },
+  "visits": {
+    "message": "造訪次數"
+  },
+  "yourLinks": {
+    "message": "您的連結"
+  }
 }

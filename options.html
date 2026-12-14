@@ -1,5 +1,5 @@
 <!doctype html>
-<html>
+<html data-theme="light">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -12,51 +12,64 @@
       .title{font-size:20px;font-weight:700;margin:0}
       .muted{color:#6b7280;font-size:13px}
       .label{font-size:14px;color:#334155}
-      .input{width:100%;padding:10px 12px;border:1px solid #e5e7eb;border-radius:12px;background:#ffffff}
+      .input{width:100%;padding:10px 12px;border:1px solid #e5e7eb;border-radius:12px;background:#ffffff;color:#0f172a}
+      .inline{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
       .row{display:flex;gap:10px;align-items:center;justify-content:space-between;border:1px solid #e5e7eb;border-radius:12px;padding:10px 12px;background:#ffffff}
       .btns{display:flex;gap:10px}
-      button{padding:10px 12px;border-radius:12px;border:1px solid #e5e7eb;background:#111827;color:#ffffff;cursor:pointer;transition:filter .15s ease}
-      button:hover{filter:brightness(1.05)}
+      button{padding:10px 12px;border-radius:12px;border:1px solid #e5e7eb;background:#111827;color:#ffffff;cursor:pointer}
+      button:hover{filter:brightness(1.08)}
+      button:disabled{opacity:.55;cursor:default}
       button.secondary{background:#ffffff;color:#111827}
-      #saved{margin-top:8px;color:#059669}
-      @media (prefers-color-scheme: dark){
-        body{background:#0F0F0F;color:#f1f1f1}
-        .muted{color:#b0b0b0}
-        .label{color:#e4e4e7}
-        .input{background:#1A1A1A;color:#ffffff;border-color:#333333}
-        .row{background:#252525;color:#ffffff;border-color:#333333}
-        button{background:#333333;color:#ffffff;border-color:#252525}
-        button.secondary{background:#2A2A2A;color:#ffffff;border-color:#333333}
-        #saved{color:#30C48D}
-      }
+      select.input{width:auto}
+      #status{margin-top:8px;font-size:13px}
+      #status.ok{color:#059669}
+      #status.err{color:#b91c1c}
+      html[data-theme="dark"] body{background:#0F0F0F;color:#f1f1f1}
+      html[data-theme="dark"] .muted{color:#b0b0b0}
+      html[data-theme="dark"] .label{color:#e4e4e7}
+      html[data-theme="dark"] .input{background:#1A1A1A;color:#ffffff;border-color:#333333}
+      html[data-theme="dark"] .row{background:#252525;color:#ffffff;border-color:#333333}
+      html[data-theme="dark"] button{background:#333333;color:#ffffff;border-color:#252525}
+      html[data-theme="dark"] button.secondary{background:#2A2A2A;color:#ffffff;border-color:#333333}
+      html[data-theme="dark"] #status.ok{color:#30C48D}
+      html[data-theme="dark"] #status.err{color:#fca5a5}
     </style>
   </head>
   <body>
     <div class="stack">
       <h2 class="title">Sink Quick Shorten</h2>
-      <p class="muted">Configure your Sink host and token here.</p>
-      <label class="label" for="host">Host</label>
-      <input id="host" class="input" placeholder="https://sink.cool/" />
-      <label class="label" for="token">Site Token</label>
-      <input id="token" class="input" type="password" placeholder="Your API token" />
-      <div class="label">Other</div>
+      <p class="muted">__MSG_settingsDesc__</p>
+      <label class="label" for="host">__MSG_host__</label>
+      <input id="host" class="input" placeholder="https://sink.cool/" autocomplete="off" spellcheck="false" />
+      <label class="label" for="token">__MSG_token__</label>
+      <div class="inline">
+        <input id="token" class="input" type="password" placeholder="__MSG_tokenPlaceholder__" autocomplete="off" />
+        <button type="button" id="token-toggle" class="secondary">__MSG_showToken__</button>
+      </div>
+      <div class="label">__MSG_other__</div>
       <div class="row">
-        <span class="muted">Auto-detect current tab URL and fill Destination URL</span>
+        <label class="muted" for="theme">__MSG_themeMode__</label>
+        <select id="theme" class="input">
+          <option value="auto">__MSG_themeAuto__</option>
+          <option value="light">__MSG_themeLight__</option>
+          <option value="dark">__MSG_themeDark__</option>
+        </select>
+      </div>
+      <div class="row">
+        <label class="muted" for="auto-detect">__MSG_autoDetect__</label>
         <input id="auto-detect" type="checkbox" style="width:16px;height:16px" />
       </div>
       <div class="row">
-        <span class="muted">Show right-click menu for Quick Shorten</span>
+        <label class="muted" for="show-context">__MSG_showContextMenu__</label>
         <input id="show-context" type="checkbox" style="width:16px;height:16px" />
       </div>
       <div class="btns" style="margin-top:12px">
-        <button id="save">Save</button>
-        <button id="test" class="secondary">Test</button>
+        <button type="button" id="save">__MSG_save__</button>
+        <button type="button" id="test" class="secondary">__MSG_test__</button>
       </div>
-      <p id="saved" style="display:none">Saved!</p>
       <p id="status" class="muted"></p>
     </div>
+    <script src="shared.js"></script>
     <script src="options.js"></script>
   </body>
 </html>
-
-

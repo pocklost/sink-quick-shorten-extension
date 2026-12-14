@@ -1,206 +1,338 @@
 {
-   "advanced": {
-      "message": "詳細"
-   },
-   "analyticsAllLinks": {
-      "message": "分析：すべてのリンク"
-   },
-   "appDesc": {
-      "message": "Sink で素早く短縮リンクを作成"
-   },
-   "appName": {
-      "message": "Sink クイック短縮"
-   },
-   "autoDetect": {
-      "message": "現在のタブの URL を自動検出して宛先を入力"
-   },
-   "cancel": {
-      "message": "キャンセル"
-   },
-   "close": {
-      "message": "閉じる"
-   },
-   "comment": {
-      "message": "コメント"
-   },
-   "configureHostFirst": {
-      "message": "設定でホストを構成してください。"
-   },
-   "confirmDelete": {
-      "message": "本当に削除しますか"
-   },
-   "confirmDeleteSuffix": {
-      "message": "？ この操作は元に戻せません。"
-   },
-   "contextMenuTitle": {
-      "message": "Sink でクイック短縮"
-   },
+  "accessNeeded": {
+    "message": "リクエストを動作させるには Sink ホストへのアクセス許可が必要です。"
+  },
+  "advanced": {
+    "message": "詳細"
+  },
+  "analyticsAllLinks": {
+    "message": "分析：すべてのリンク"
+  },
+  "appDesc": {
+    "message": "Sink で素早く短縮リンクを作成"
+  },
+  "appName": {
+    "message": "Sink クイック短縮"
+  },
+  "appleRedirect": {
+    "message": "iOS/macOS リダイレクト URL（任意）"
+  },
+  "autoDetect": {
+    "message": "現在のタブの URL を自動検出して宛先を入力"
+  },
+  "cancel": {
+    "message": "キャンセル"
+  },
+  "clearPassword": {
+    "message": "既存のパスワードを削除"
+  },
+  "cloaking": {
+    "message": "クローキング（遷移先URLを隠す）"
+  },
+  "close": {
+    "message": "閉じる"
+  },
+  "comment": {
+    "message": "コメント"
+  },
+  "configureHostFirst": {
+    "message": "設定でホストを構成してください。"
+  },
+  "confirmDelete": {
+    "message": "本当に削除しますか"
+  },
+  "confirmDeleteSuffix": {
+    "message": "？ この操作は元に戻せません。"
+  },
+  "contextMenuTitle": {
+    "message": "Sink でクイック短縮"
+  },
+  "copied": {
+    "message": "コピーしました"
+  },
+  "copy": {
+    "message": "コピー"
+  },
+  "copyFailed": {
+    "message": "コピーに失敗しました。手動でコピーしてください"
+  },
+  "createAnyway": {
+    "message": "それでも作成"
+  },
+  "createCopy": {
+    "message": "作成してコピー"
+  },
+  "createShortLink": {
+    "message": "短縮リンクを作成"
+  },
+  "createdAndCopied": {
+    "message": "作成してコピーしました！"
+  },
+  "createdAt": {
+    "message": "作成日"
+  },
+  "createdOnly": {
+    "message": "作成しました！"
+  },
+  "creating": {
+    "message": "作成中..."
+  },
+  "customSlug": {
+    "message": "カスタムスラッグ（任意）"
+  },
+  "dashboard": {
+    "message": "ダッシュボード"
+  },
+  "delete": {
+    "message": "削除"
+  },
+  "deleteLink": {
+    "message": "リンクを削除"
+  },
+  "destinationUrl": {
+    "message": "宛先 URL"
+  },
+  "destinationUrlRequired": {
+    "message": "宛先 URL は必須です"
+  },
+  "download": {
+    "message": "ダウンロード"
+  },
+  "duplicateUrl": {
+    "message": "このURLには既に短縮リンクがあります"
+  },
+  "edit": {
+    "message": "編集"
+  },
+  "editing": {
+    "message": "編集中"
+  },
+  "enterHostFirst": {
+    "message": "先にホストを入力してください"
+  },
+  "enterTokenFirst": {
+    "message": "先に有効なトークンを入力してください"
+  },
+  "expiration": {
+    "message": "有効期限"
+  },
+  "expirationPast": {
+    "message": "有効期限は未来の日時を指定してください"
+  },
+  "expiresAt": {
+    "message": "有効期限"
+  },
+  "failed": {
+    "message": "失敗"
+  },
+  "failedToLoad": {
+    "message": "読み込みに失敗しました"
+  },
+  "goToSettings": {
+    "message": "設定に移動"
+  },
+  "googleRedirect": {
+    "message": "Android リダイレクト URL（任意）"
+  },
+  "grantAccess": {
+    "message": "アクセスを許可"
+  },
+  "hideToken": {
+    "message": "非表示"
+  },
+  "host": {
+    "message": "ホスト"
+  },
+  "invalidHost": {
+    "message": "無効なホスト形式"
+  },
+  "invalidSlug": {
+    "message": "スラッグは小文字・数字・ハイフンのみ使用できます"
+  },
+  "invalidTags": {
+    "message": "タグは最大10個、各32文字以内"
+  },
+  "invalidUrl": {
+    "message": "有効な http(s) URL を入力してください"
+  },
+  "linkDeleted": {
+    "message": "削除しました"
+  },
+  "linkDescription": {
+    "message": "プレビュー説明（任意）"
+  },
+  "linkPassword": {
+    "message": "リンクパスワード（任意）"
+  },
+  "linkTags": {
+    "message": "タグ（カンマ区切り、最大10個）"
+  },
+  "linkTitle": {
+    "message": "プレビュータイトル（任意）"
+  },
+  "loading": {
+    "message": "読み込み中..."
+  },
+  "longUrl": {
+    "message": "長い URL"
+  },
+  "manageLinks": {
+    "message": "短縮リンクを管理"
+  },
+  "missingToken": {
+    "message": "トークンがありません。設定で入力してください。"
+  },
+  "more": {
+    "message": "その他"
+  },
+  "noLinks": {
+    "message": "リンクがありません。"
+  },
+  "notConfigured": {
+    "message": "Sink ホストとトークンを設定すると短縮を開始できます。"
+  },
+  "openLink": {
+    "message": "開く"
+  },
+  "other": {
+    "message": "その他"
+  },
+  "pasteUrl": {
+    "message": "URL を貼り付け。スラッグを空にすると自動。"
+  },
+  "qrCode": {
+    "message": "QRコード"
+  },
+  "quickShortenFailed": {
+    "message": "クイック短縮に失敗しました"
+  },
+  "random": {
+    "message": "ランダム"
+  },
+  "randomDisabled": {
+    "message": "このオプションは変更できません"
+  },
+  "redirectWithQuery": {
+    "message": "リダイレクト時にクエリを保持"
+  },
+  "referers": {
+    "message": "リファラー"
+  },
+  "refresh": {
+    "message": "更新"
+  },
+  "save": {
+    "message": "保存"
+  },
+  "saved": {
+    "message": "保存しました"
+  },
+  "searchLinks": {
+    "message": "スラッグ・URL・コメントを検索"
+  },
+  "settingsDesc": {
+    "message": "ここで Sink のホストとトークン（管理者ログインパスワード）を設定します。"
+  },
+  "shortKey": {
+    "message": "短いキー"
+  },
+  "showContextMenu": {
+    "message": "クイック短縮の右クリックメニューを表示"
+  },
+  "showToken": {
+    "message": "表示"
+  },
+  "simple": {
+    "message": "シンプル"
+  },
+  "slugAvailable": {
+    "message": "スラッグは使用できます"
+  },
+  "slugCannotChange": {
+    "message": "このオプションは変更できません"
+  },
+  "slugTaken": {
+    "message": "このスラッグは既に使用されています"
+  },
+  "storageNotReady": {
+    "message": "Sink のストレージがまだ準備できていません。少し待って再試行してください"
+  },
   "supportDev": {
     "message": "開発者を支援"
-  },
-  "supportDevDesc": {
-    "message": "このツールが気に入りましたか？継続的な開発をサポートするためにコーヒーをおごってください ☕"
   },
   "supportDevAction": {
     "message": "寄付"
   },
+  "supportDevDesc": {
+    "message": "このツールが気に入りましたか？継続的な開発をサポートするためにコーヒーをおごってください ☕"
+  },
   "supportHint": {
     "message": "このツールが役に立ったら、開発者をサポートすることを検討してください！"
   },
-   "copied": {
-      "message": "コピーしました"
-   },
-  "copy": {
-    "message": "コピー"
+  "test": {
+    "message": "テスト"
   },
-   "createCopy": {
-      "message": "作成してコピー"
-   },
-   "createShortLink": {
-      "message": "短縮リンクを作成"
-   },
-   "createdAndCopied": {
-      "message": "作成してコピーしました！"
-   },
-   "createdAt": {
-      "message": "作成日"
-   },
-   "customSlug": {
-      "message": "カスタムスラッグ（任意）"
-   },
-   "dashboard": {
-      "message": "ダッシュボード"
-   },
-   "delete": {
-      "message": "削除"
-   },
-   "deleteLink": {
-      "message": "リンクを削除"
-   },
-   "destinationUrl": {
-      "message": "宛先 URL"
-   },
-   "destinationUrlRequired": {
-      "message": "宛先 URL は必須です"
-   },
-   "download": {
-      "message": "ダウンロード"
-   },
-   "edit": {
-      "message": "編集"
-   },
-   "editing": {
-      "message": "編集中"
-   },
-   "enterHostFirst": {
-      "message": "先にホストを入力してください"
-   },
-   "expiration": {
-      "message": "有効期限"
-   },
-   "expiresAt": {
-      "message": "有効期限"
-   },
-   "failed": {
-      "message": "失敗"
-   },
-   "failedToLoad": {
-      "message": "読み込みに失敗しました"
-   },
-   "goToSettings": {
-      "message": "設定に移動"
-   },
-   "host": {
-      "message": "ホスト"
-   },
-   "invalidHost": {
-      "message": "無効なホスト形式"
-   },
-   "loading": {
-      "message": "読み込み中..."
-   },
-   "longUrl": {
-      "message": "長い URL"
-   },
-   "manageLinks": {
-      "message": "短縮リンクを管理"
-   },
-   "noLinks": {
-      "message": "リンクがありません。"
-   },
-   "other": {
-      "message": "その他"
-   },
-   "pasteUrl": {
-      "message": "URL を貼り付け。スラッグを空にすると自動。"
-   },
-   "random": {
-      "message": "ランダム"
-   },
-   "randomDisabled": {
-      "message": "このオプションは変更できません"
-   },
-   "referers": {
-      "message": "リファラー"
-   },
-   "refresh": {
-      "message": "更新"
-   },
-   "save": {
-      "message": "保存"
-   },
-   "saved": {
-      "message": "保存しました"
-   },
-   "settingsDesc": {
-      "message": "ここで Sink のホストとトークン（管理者ログインパスワード）を設定します。"
-   },
-   "shortKey": {
-      "message": "短いキー"
-   },
-   "showContextMenu": {
-      "message": "クイック短縮の右クリックメニューを表示"
-   },
-   "simple": {
-      "message": "シンプル"
-   },
-   "slugCannotChange": {
-      "message": "このオプションは変更できません"
-   },
-   "test": {
-      "message": "テスト"
-   },
-   "testing": {
-      "message": "テスト中..."
-   },
-   "titleAnalytics": {
-      "message": "分析"
-   },
-   "titleCreate": {
-      "message": "作成"
-   },
-   "titleLinks": {
-      "message": "リンク"
-   },
-   "titleSettings": {
-      "message": "設定"
-   },
-   "token": {
-      "message": "サイトトークン（管理者ログインパスワード）"
-   },
-   "updated": {
-      "message": "更新しました"
-   },
-   "updatedAndCopied": {
-      "message": "更新してコピーしました！"
-   },
-   "visitors": {
-      "message": "訪問者"
-   },
-   "visits": {
-      "message": "訪問"
-   },
-   "yourLinks": {
-      "message": "あなたのリンク"
-   }
+  "testSaved": {
+    "message": "接続成功、設定を保存しました"
+  },
+  "testing": {
+    "message": "テスト中..."
+  },
+  "themeAuto": {
+    "message": "ブラウザに従う"
+  },
+  "themeDark": {
+    "message": "ダーク"
+  },
+  "themeLight": {
+    "message": "ライト"
+  },
+  "themeMode": {
+    "message": "テーマ"
+  },
+  "titleAnalytics": {
+    "message": "分析"
+  },
+  "titleCreate": {
+    "message": "作成"
+  },
+  "titleLinks": {
+    "message": "リンク"
+  },
+  "titleSettings": {
+    "message": "設定"
+  },
+  "token": {
+    "message": "サイトトークン（管理者ログインパスワード）"
+  },
+  "tokenPlaceholder": {
+    "message": "API トークン"
+  },
+  "unsafeLink": {
+    "message": "危険としてマーク（警告ページ）"
+  },
+  "updated": {
+    "message": "更新しました"
+  },
+  "updatedAndCopied": {
+    "message": "更新してコピーしました！"
+  },
+  "updatedOnly": {
+    "message": "更新しました！"
+  },
+  "urlTooLong": {
+    "message": "URL は 16384 文字以内にしてください"
+  },
+  "useExisting": {
+    "message": "既存を使う"
+  },
+  "visitors": {
+    "message": "訪問者"
+  },
+  "visits": {
+    "message": "訪問"
+  },
+  "yourLinks": {
+    "message": "あなたのリンク"
+  }
 }

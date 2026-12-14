@@ -1,5 +1,5 @@
 <!doctype html>
-<html>
+<html data-theme="light">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -9,118 +9,180 @@
       html,body{margin:0;padding:0}
       body{width:360px;min-height:120px;font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial;color:#0f172a;background:#ffffff}
       .container{display:grid;gap:12px;width:100%;padding:14px}
-      .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;background:#f4f4f5;border:1px solid #e5e7eb;border-radius:12px;padding:4px;will-change:contents}
-      .tab{padding:8px 10px;border:none;border-radius:10px;background:transparent;color:#6b7280;cursor:pointer;text-align:center;transition:all .2s cubic-bezier(0.4, 0, 0.2, 1);will-change:background-color,color,transform;transform:translateZ(0)}
-      .tab:hover{background:rgba(17,24,39,0.1);transform:scale(1.02) translateZ(0)}
-      .tab.active{background:#111827;color:#ffffff;transform:scale(1.05) translateZ(0)}
-      .card{border:1px solid #e5e7eb;border-radius:14px;background:#ffffff;padding:12px;transition:all .2s ease;will-change:transform;transform:translateZ(0)}
+      .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;background:#f4f4f5;border:1px solid #e5e7eb;border-radius:12px;padding:4px}
+      .tab{padding:8px 10px;border:none;border-radius:10px;background:transparent;color:#6b7280;cursor:pointer;text-align:center;transition:background-color .2s ease,color .2s ease}
+      .tab:hover{background:rgba(17,24,39,0.08)}
+      .tab.active{background:#111827;color:#ffffff}
+      .card{border:1px solid #e5e7eb;border-radius:14px;background:#ffffff;padding:12px}
       .row{display:grid;gap:6px}
       .stack{display:grid;gap:12px}
       .inline{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;min-width:0}
-      .wrap{display:flex;align-items:center;gap:0;padding:10px 12px;border:1px solid #e5e7eb;border-radius:12px;background:#f9fafb;min-width:0;transition:all .2s ease}
+      .wrap{display:flex;align-items:center;gap:0;padding:10px 12px;border:1px solid #e5e7eb;border-radius:12px;background:#f9fafb;min-width:0}
+      #host-prefix{max-width:65%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;flex-shrink:1}
+      #input-slug{flex:1 1 auto;min-width:52px}
+      .wrap.error{border-color:#ef4444;box-shadow:0 0 0 3px rgba(239,68,68,0.1)}
       .label{font-size:12px;color:#888;font-weight:600}
       .muted{font-size:12px;color:#6b7280}
-      .input{width:100%;min-width:0;padding:10px 12px;border:1px solid #e5e7eb;border-radius:12px;outline:none;background:#ffffff;transition:all .2s ease;will-change:border-color,box-shadow}
+      .input{width:100%;min-width:0;padding:10px 12px;border:1px solid #e5e7eb;border-radius:12px;outline:none;background:#ffffff;color:#0f172a}
       .input:focus{border-color:#3b82f6;box-shadow:0 0 0 3px rgba(59,130,246,0.1)}
       .input.error{border-color:#ef4444;box-shadow:0 0 0 3px rgba(239,68,68,0.1)}
-      .btn{padding:10px 12px;border-radius:12px;border:1px solid #e5e7eb;background:#111827;color:#ffffff;cursor:pointer;transition:all .2s cubic-bezier(0.4, 0, 0.2, 1);will-change:transform;transform:translateZ(0)}
-      .btn:hover{filter:brightness(1.05);transform:translateY(-1px) translateZ(0);box-shadow:0 2px 4px rgba(0,0,0,0.1)}
-      .btn:active{transform:translateY(0) translateZ(0)}
+      select.input{appearance:none}
+      .btn{padding:10px 12px;border-radius:12px;border:1px solid #e5e7eb;background:#111827;color:#ffffff;cursor:pointer;transition:filter .15s ease}
+      .btn:hover{filter:brightness(1.08)}
+      .btn:disabled{opacity:.55;cursor:default;filter:none}
       .btn.secondary{background:#ffffff;color:#111827}
-      .list-item{display:flex;align-items:center;justify-content:space-between;border: 1px solid #e5e7eb;border-radius:12px;padding:10px 12px;background:#ffffff;transition:all .2s ease;will-change:transform;transform:translateZ(0)}
+      .list-item{display:flex;align-items:center;justify-content:space-between;border:1px solid #e5e7eb;border-radius:12px;padding:10px 12px;background:#ffffff}
       .metrics{display:flex;gap:10px;font-size:12px;color:#334155}
       .metric{display:grid;gap:2px}
       .metric .label{color:#888}
       .metric .value{font-size:16px;font-weight:600;color:#111827}
       .support-card{background:#ffffff;border:1px solid #e5e7eb;color:#111827}
-      .support-card .badge{background:#f3f4f6;color:#ef4444;box-shadow:inset 0 1px 0 rgba(255,255,255,0.8)}
+      .support-card .badge{background:#f3f4f6;color:#ef4444}
       .support-card .support-link{text-decoration:none;color:inherit}
-      #links{display:grid;gap:10px;overflow:auto;padding:1.5px 2px;max-height:360px;scroll-behavior:smooth;will-change:scroll-position}
-      canvas{width:100%;height:60px}
+      #links{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;overflow:auto;padding:1.5px 2px;max-height:330px;align-content:start;grid-auto-rows:max-content}
+      #links::-webkit-scrollbar{width:10px;height:10px}
+      #links::-webkit-scrollbar-track{background:#f1f5f9;border-radius:8px}
+      #links::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:8px;border:2px solid #f1f5f9}
+      canvas{width:100%;height:80px;display:block}
+      .banner{display:none;gap:8px;align-items:center;justify-content:space-between;padding:10px 12px;border:1px solid #fde68a;border-radius:12px;background:#fffbeb;color:#92400e;font-size:12px;line-height:1.4}
+      .banner.show{display:flex}
+      .toolbar{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
+      .toast-wrap{position:fixed;left:14px;right:14px;bottom:12px;display:grid;gap:8px;z-index:2000;pointer-events:none}
+      .toast{pointer-events:auto;padding:10px 12px;border-radius:12px;font-size:13px;line-height:1.4;box-shadow:0 6px 20px rgba(0,0,0,.18);border:1px solid #e5e7eb;background:#111827;color:#fff;word-break:break-word}
+      .toast.error{background:#7f1d1d;border-color:#991b1b}
+      .toast.success{background:#065f46;border-color:#047857}
       @keyframes shimmer{0%{background-position:-200% 0}100%{background-position:200% 0}}
-      @media (prefers-color-scheme: dark){
-        body{color:#f1f1f1;background:#0F0F0F}
-        .tabs{background:#1A1A1A;border-color:#252525}
-        .tab{color:#c1c1c1}
-        .tab.active{background:#333333;color:#ffffff}
-        .card{background:#1A1A1A;border-color:#252525}
-        .wrap{background:#1A1A1A;border-color:#252525}
-        .input{background:#1A1A1A;color:#ffffff;border-color:#252525}
-        .input:focus{border-color:#3b82f6;box-shadow:0 0 0 3px rgba(59,130,246,0.2)}
-        .btn{background:#252525;color:#ffffff;border-color:#333333}
-        .btn.secondary{background:#2A2A2A;color:#f1f1f1;border-color:#2F2F2F}
-        .list-item{background:#252525;color:#ffffff;border-color:#333333}
-        .muted{color:#888}
-        .metric .value{color:#ffffff}
-        .support-card{background:#252525;border:1px solid #333333;color:#f1f1f1}
-        .support-card .badge{background:#333;color:#ef4444;box-shadow:none}
-        .support-card .support-link{color:#f1f1f1;text-decoration:none}
-        #support-hint{background:#1A1A1A;border-color:#333333}
-        #support-hint .muted{color:#e4e4e7;font-weight:600}
-        
-      }
+      html[data-theme="dark"] body{color:#f1f1f1;background:#0F0F0F}
+      html[data-theme="dark"] .tabs{background:#1A1A1A;border-color:#252525}
+      html[data-theme="dark"] .tab{color:#c1c1c1}
+      html[data-theme="dark"] .tab.active{background:#333333;color:#ffffff}
+      html[data-theme="dark"] .card{background:#1A1A1A;border-color:#252525}
+      html[data-theme="dark"] .wrap{background:#1A1A1A;border-color:#252525}
+      html[data-theme="dark"] .input{background:#1A1A1A;color:#ffffff;border-color:#252525}
+      html[data-theme="dark"] .btn{background:#252525;color:#ffffff;border-color:#333333}
+      html[data-theme="dark"] .btn.secondary{background:#2A2A2A;color:#f1f1f1;border-color:#2F2F2F}
+      html[data-theme="dark"] .list-item{background:#252525;color:#ffffff;border-color:#333333}
+      html[data-theme="dark"] .muted{color:#a1a1aa}
+      html[data-theme="dark"] .metric .value{color:#ffffff}
+      html[data-theme="dark"] .support-card{background:#252525;border-color:#333333;color:#f1f1f1}
+      html[data-theme="dark"] .support-card .badge{background:#333;color:#ef4444}
+      html[data-theme="dark"] #support-hint{background:#1A1A1A;border-color:#333333}
+      html[data-theme="dark"] #success-feedback{background:#052e16!important;border-color:#166534!important;color:#bbf7d0!important}
+      html[data-theme="dark"] .banner{background:#292524;border-color:#57534e;color:#fde68a}
+      html[data-theme="dark"] #links::-webkit-scrollbar-track{background:#1A1A1A}
+      html[data-theme="dark"] #links::-webkit-scrollbar-thumb{background:#2A2A2A;border-color:#1A1A1A}
     </style>
   </head>
   <body>
     <div class="container">
-      <div class="tabs">
-        <button id="tab-create" data-tab="create" class="tab active">__MSG_titleCreate__</button>
-        <button id="tab-links" data-tab="links" class="tab">__MSG_titleLinks__</button>
-        <button id="tab-analytics" data-tab="analytics" class="tab">__MSG_titleAnalytics__</button>
-        <button id="tab-settings" data-tab="settings" class="tab">__MSG_titleSettings__</button>
+      <div class="tabs" role="tablist">
+        <button type="button" id="tab-create" data-tab="create" class="tab active" role="tab" aria-selected="true">__MSG_titleCreate__</button>
+        <button type="button" id="tab-links" data-tab="links" class="tab" role="tab" aria-selected="false">__MSG_titleLinks__</button>
+        <button type="button" id="tab-analytics" data-tab="analytics" class="tab" role="tab" aria-selected="false">__MSG_titleAnalytics__</button>
+        <button type="button" id="tab-settings" data-tab="settings" class="tab" role="tab" aria-selected="false">__MSG_titleSettings__</button>
       </div>
-      <section id="panel-create" class="stack" style="opacity:1;transform:translateY(0);transition:opacity 0.2s ease,transform 0.2s ease">
+      <section id="panel-create" class="stack">
+        <div id="config-banner" class="banner">
+          <span id="config-banner-text">__MSG_notConfigured__</span>
+          <button type="button" id="config-banner-btn" class="btn secondary" style="padding:6px 10px;font-size:12px;white-space:nowrap">__MSG_goToSettings__</button>
+        </div>
+        <div id="access-banner" class="banner">
+          <span>__MSG_accessNeeded__</span>
+          <button type="button" id="access-banner-btn" class="btn secondary" style="padding:6px 10px;font-size:12px;white-space:nowrap">__MSG_grantAccess__</button>
+        </div>
         <div class="card stack">
           <div class="row">
             <div id="label-short-key" class="label">Short Key</div>
             <div class="inline">
-              <div class="wrap">
+              <div class="wrap" id="slug-wrap">
                 <span id="host-prefix">https://example.com/</span>
-                <input id="input-slug" class="input" style="border:none;background:transparent;padding:0;margin:0;flex:2;min-width:0" />
+                <input id="input-slug" class="input" style="border:none;background:transparent;padding:0;margin:0;flex:2;min-width:0" maxlength="2048" autocomplete="off" spellcheck="false" />
               </div>
-              <button id="generate-slug" class="btn secondary">Random</button>
+              <div style="display:flex;gap:6px">
+                <button type="button" id="generate-slug" class="btn secondary">Random</button>
+              </div>
             </div>
+            <div id="slug-hint" class="muted" style="display:none"></div>
           </div>
           <div class="row">
             <div id="label-long-url" class="label">Long URL</div>
-            <input id="input-url" class="input" />
+            <input id="input-url" class="input" type="url" inputmode="url" autocomplete="off" spellcheck="false" />
           </div>
           <div id="advanced-options" class="stack" style="display:none">
             <label class="muted" for="input-comment">__MSG_comment__</label>
-            <input id="input-comment" class="input" placeholder="__MSG_comment__" />
+            <input id="input-comment" class="input" placeholder="__MSG_comment__" maxlength="2048" />
             <label class="muted" for="input-expiration">__MSG_expiration__</label>
             <input id="input-expiration" class="input" type="datetime-local" />
+            <label class="muted" for="input-password">__MSG_linkPassword__</label>
+            <input id="input-password" class="input" type="password" autocomplete="off" maxlength="128" />
+            <div class="list-item" id="password-clear-row" style="display:none">
+              <label class="muted" for="input-password-clear" style="margin:0">__MSG_clearPassword__</label>
+              <input id="input-password-clear" type="checkbox" style="width:16px;height:16px" />
+            </div>
+            <label class="muted" for="input-tags">__MSG_linkTags__</label>
+            <input id="input-tags" class="input" autocomplete="off" spellcheck="false" placeholder="tag1, tag2" />
+            <div style="display:flex;align-items:center;justify-content:space-between">
+              <label class="muted" for="input-title">__MSG_linkTitle__</label>
+              <button type="button" id="ai-preview" class="btn secondary" style="padding:4px 10px;font-size:11px">AI</button>
+            </div>
+            <input id="input-title" class="input" maxlength="256" />
+            <label class="muted" for="input-description">__MSG_linkDescription__</label>
+            <input id="input-description" class="input" maxlength="2048" />
+            <label class="muted" for="input-apple">__MSG_appleRedirect__</label>
+            <input id="input-apple" class="input" type="url" inputmode="url" autocomplete="off" spellcheck="false" />
+            <label class="muted" for="input-google">__MSG_googleRedirect__</label>
+            <input id="input-google" class="input" type="url" inputmode="url" autocomplete="off" spellcheck="false" />
+            <div class="list-item">
+              <label class="muted" for="input-redirect-query" style="margin:0">__MSG_redirectWithQuery__</label>
+              <input id="input-redirect-query" type="checkbox" style="width:16px;height:16px" />
+            </div>
+            <div class="list-item">
+              <label class="muted" for="input-unsafe" style="margin:0">__MSG_unsafeLink__</label>
+              <input id="input-unsafe" type="checkbox" style="width:16px;height:16px" />
+            </div>
+            <div class="list-item">
+              <label class="muted" for="input-cloaking" style="margin:0">__MSG_cloaking__</label>
+              <input id="input-cloaking" type="checkbox" style="width:16px;height:16px" />
+            </div>
           </div>
-          <button id="create" class="btn" style="width:100%">Create & Copy</button>
+          <button type="button" id="create" class="btn" style="width:100%">Create &amp; Copy</button>
           <div id="success-feedback" style="display:none;padding:12px;border:1px solid #bbf7d0;border-radius:12px;background:#f0fdf4;color:#166534;text-align:center;font-size:14px;font-weight:500">
               <span id="success-text">Short link created and copied!</span>
+          </div>
+          <div id="result-area" style="display:none" class="stack">
+            <div id="result" class="muted" style="word-break:break-all"></div>
+            <div style="display:flex;gap:8px">
+              <button type="button" id="btn-copy-result" class="btn secondary" style="flex:1">Copy</button>
+              <button type="button" id="btn-qr-result" class="btn secondary" style="flex:1">QR Code</button>
+              <button type="button" id="btn-open-result" class="btn secondary" style="flex:1">__MSG_openLink__</button>
+            </div>
           </div>
           <div id="support-hint" style="display:none;padding:10px 12px;border:1px solid #e5e7eb;border-radius:12px;background:#f9fafb;margin-top:8px;">
             <div style="display:flex;align-items:center;gap:8px;justify-content:space-between;">
               <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:0;">
                 <span style="font-size:16px;">❤️</span>
-                <span class="muted" style="font-size:12px;line-height:1.4;color:#374151;">__MSG_supportHint__</span>
+                <span class="muted" style="font-size:12px;line-height:1.4">__MSG_supportHint__</span>
               </div>
               <a href="https://ko-fi.com/pocket377" target="_blank" rel="noopener" class="btn secondary" style="padding:6px 10px;font-size:11px;white-space:nowrap;text-decoration:none;">__MSG_supportDevAction__</a>
             </div>
           </div>
-          <div id="result-area" style="display:none" class="stack">
-            <div id="result" class="muted" style="word-break:break-all"></div>
-            <div style="display:flex;gap:8px">
-              <button id="btn-copy-result" class="btn secondary" style="flex:1">Copy</button>
-              <button id="btn-qr-result" class="btn secondary" style="flex:1">QR Code</button>
-            </div>
-          </div>
           <div style="display:flex;justify-content:space-between">
-            <button id="toggle-advanced" class="btn secondary">Advanced</button>
-            <button id="open" class="btn secondary">Dashboard</button>
+            <button type="button" id="toggle-advanced" class="btn secondary">__MSG_advanced__</button>
+            <button type="button" id="open" class="btn secondary">Dashboard</button>
           </div>
         </div>
       </section>
-      <section id="panel-links" style="display:none;opacity:0;transform:translateY(4px);transition:opacity 0.2s ease,transform 0.2s ease">
-        <div id="links"></div>
+      <section id="panel-links" style="display:none">
+        <div class="stack" style="gap:8px">
+          <div class="toolbar">
+            <input id="links-search" class="input" type="search" placeholder="__MSG_searchLinks__" autocomplete="off" />
+            <button type="button" id="refresh" class="btn secondary">__MSG_refresh__</button>
+          </div>
+          <div id="links-status" class="muted"></div>
+          <div id="links"></div>
+        </div>
       </section>
-      <section id="panel-analytics" class="card" style="display:none;opacity:0;transform:translateY(4px);transition:opacity 0.2s ease,transform 0.2s ease">
+      <section id="panel-analytics" class="card" style="display:none">
         <div id="analytics-title" class="label" style="font-size:13px"></div>
         <div class="metrics card" style="margin-top:10px">
           <div class="metric"><div class="label">__MSG_visits__</div><div class="value" id="metric-visits">-</div></div>
@@ -132,12 +194,23 @@
         </div>
         <div id="analytics-error" class="muted" style="margin-top:6px;display:none"></div>
       </section>
-      <section id="panel-settings" class="card" style="display:none;opacity:0;transform:translateY(4px);transition:opacity 0.2s ease,transform 0.2s ease">
+      <section id="panel-settings" class="card" style="display:none">
         <div class="stack">
           <div class="muted">__MSG_settingsDesc__</div>
-          <input id="setting-host" class="input" placeholder="https://sink.cool/" aria-label="__MSG_host__" />
-          <input id="setting-token" class="input" type="password" placeholder="Your API token" aria-label="__MSG_token__" />
+          <input id="setting-host" class="input" placeholder="https://sink.cool/" aria-label="__MSG_host__" autocomplete="off" spellcheck="false" />
+          <div class="inline">
+            <input id="setting-token" class="input" type="password" placeholder="__MSG_tokenPlaceholder__" aria-label="__MSG_token__" autocomplete="off" />
+            <button type="button" id="setting-token-toggle" class="btn secondary">__MSG_showToken__</button>
+          </div>
           <div class="label">__MSG_other__</div>
+          <div class="list-item">
+            <label class="muted" for="setting-theme" id="label-theme" style="margin:0">__MSG_themeMode__</label>
+            <select id="setting-theme" class="input" style="width:auto;padding:6px 10px">
+              <option value="auto">__MSG_themeAuto__</option>
+              <option value="light">__MSG_themeLight__</option>
+              <option value="dark">__MSG_themeDark__</option>
+            </select>
+          </div>
           <div class="list-item">
             <label class="muted" for="setting-auto-detect" id="label-auto-detect" style="margin:0">__MSG_autoDetect__</label>
             <input id="setting-auto-detect" type="checkbox" style="width:16px;height:16px" />
@@ -159,14 +232,16 @@
             <a href="https://ko-fi.com/pocket377" target="_blank" rel="noopener" class="btn secondary support-link" style="padding:8px 12px;white-space:nowrap;min-width:64px;text-align:center;">__MSG_supportDevAction__</a>
           </div>
           <div style="display:flex;gap:8px">
-            <button id="setting-save" class="btn" style="flex:1">__MSG_save__</button>
-            <button id="setting-test" class="btn secondary" style="flex:1">__MSG_test__</button>
+            <button type="button" id="setting-save" class="btn" style="flex:1">__MSG_save__</button>
+            <button type="button" id="setting-test" class="btn secondary" style="flex:1">__MSG_test__</button>
           </div>
           <div id="setting-status" class="muted"></div>
         </div>
       </section>
     </div>
+    <div id="toast-wrap" class="toast-wrap" aria-live="polite"></div>
+    <script src="shared.js"></script>
+    <script src="qrious.min.js"></script>
     <script src="popup.js"></script>
   </body>
 </html>
-

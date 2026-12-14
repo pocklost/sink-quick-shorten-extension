@@ -1,206 +1,338 @@
 {
-   "advanced": {
-      "message": "Nâng cao"
-   },
-   "analyticsAllLinks": {
-      "message": "Phân tích: Tất cả liên kết"
-   },
-   "appDesc": {
-      "message": "Tạo liên kết ngắn trong Sink một cách nhanh chóng"
-   },
-   "appName": {
-      "message": "Sink Rút Gọn Nhanh"
-   },
-   "autoDetect": {
-      "message": "Tự phát hiện URL tab hiện tại và điền URL đích"
-   },
-   "cancel": {
-      "message": "Hủy"
-   },
-   "close": {
-      "message": "Đóng"
-   },
-   "comment": {
-      "message": "Ghi chú"
-   },
-   "configureHostFirst": {
-      "message": "Vui lòng cấu hình máy chủ trong Cài đặt."
-   },
-   "confirmDelete": {
-      "message": "Bạn có chắc muốn xóa"
-   },
-   "confirmDeleteSuffix": {
-      "message": "? Hành động này không thể hoàn tác."
-   },
-   "contextMenuTitle": {
-      "message": "Rút gọn nhanh với Sink"
-   },
+  "accessNeeded": {
+    "message": "Cần cấp quyền truy cập máy chủ Sink để yêu cầu hoạt động."
+  },
+  "advanced": {
+    "message": "Nâng cao"
+  },
+  "analyticsAllLinks": {
+    "message": "Phân tích: Tất cả liên kết"
+  },
+  "appDesc": {
+    "message": "Tạo liên kết ngắn trong Sink một cách nhanh chóng"
+  },
+  "appName": {
+    "message": "Sink Rút Gọn Nhanh"
+  },
+  "appleRedirect": {
+    "message": "URL chuyển hướng iOS/macOS (tùy chọn)"
+  },
+  "autoDetect": {
+    "message": "Tự phát hiện URL tab hiện tại và điền URL đích"
+  },
+  "cancel": {
+    "message": "Hủy"
+  },
+  "clearPassword": {
+    "message": "Xóa mật khẩu hiện tại"
+  },
+  "cloaking": {
+    "message": "Cloaking (ẩn URL đích)"
+  },
+  "close": {
+    "message": "Đóng"
+  },
+  "comment": {
+    "message": "Ghi chú"
+  },
+  "configureHostFirst": {
+    "message": "Vui lòng cấu hình máy chủ trong Cài đặt."
+  },
+  "confirmDelete": {
+    "message": "Bạn có chắc muốn xóa"
+  },
+  "confirmDeleteSuffix": {
+    "message": "? Hành động này không thể hoàn tác."
+  },
+  "contextMenuTitle": {
+    "message": "Rút gọn nhanh với Sink"
+  },
+  "copied": {
+    "message": "Đã sao chép"
+  },
+  "copy": {
+    "message": "Sao chép"
+  },
+  "copyFailed": {
+    "message": "Sao chép thất bại — hãy sao chép liên kết thủ công"
+  },
+  "createAnyway": {
+    "message": "Vẫn tạo mới"
+  },
+  "createCopy": {
+    "message": "Tạo & Sao chép"
+  },
+  "createShortLink": {
+    "message": "Tạo liên kết ngắn"
+  },
+  "createdAndCopied": {
+    "message": "Đã tạo và sao chép!"
+  },
+  "createdAt": {
+    "message": "Đã tạo"
+  },
+  "createdOnly": {
+    "message": "Đã tạo!"
+  },
+  "creating": {
+    "message": "Đang tạo..."
+  },
+  "customSlug": {
+    "message": "Slug tùy chỉnh (tùy chọn)"
+  },
+  "dashboard": {
+    "message": "Bảng điều khiển"
+  },
+  "delete": {
+    "message": "Xóa"
+  },
+  "deleteLink": {
+    "message": "Xóa liên kết"
+  },
+  "destinationUrl": {
+    "message": "URL đích"
+  },
+  "destinationUrlRequired": {
+    "message": "Cần URL đích"
+  },
+  "download": {
+    "message": "Tải xuống"
+  },
+  "duplicateUrl": {
+    "message": "URL này đã có liên kết rút gọn"
+  },
+  "edit": {
+    "message": "Chỉnh sửa"
+  },
+  "editing": {
+    "message": "Đang chỉnh sửa"
+  },
+  "enterHostFirst": {
+    "message": "Vui lòng nhập máy chủ trước"
+  },
+  "enterTokenFirst": {
+    "message": "Vui lòng nhập token hợp lệ trước"
+  },
+  "expiration": {
+    "message": "Hết hạn"
+  },
+  "expirationPast": {
+    "message": "Thời gian hết hạn phải ở tương lai"
+  },
+  "expiresAt": {
+    "message": "Hết hạn"
+  },
+  "failed": {
+    "message": "Thất bại"
+  },
+  "failedToLoad": {
+    "message": "Tải thất bại"
+  },
+  "goToSettings": {
+    "message": "Đi đến Cài đặt"
+  },
+  "googleRedirect": {
+    "message": "URL chuyển hướng Android (tùy chọn)"
+  },
+  "grantAccess": {
+    "message": "Cấp quyền truy cập"
+  },
+  "hideToken": {
+    "message": "Ẩn"
+  },
+  "host": {
+    "message": "Máy chủ"
+  },
+  "invalidHost": {
+    "message": "Định dạng máy chủ không hợp lệ"
+  },
+  "invalidSlug": {
+    "message": "Slug chỉ được chứa chữ thường, số và dấu gạch ngang"
+  },
+  "invalidTags": {
+    "message": "Tối đa 10 thẻ, mỗi thẻ tối đa 32 ký tự"
+  },
+  "invalidUrl": {
+    "message": "Nhập URL http(s) hợp lệ"
+  },
+  "linkDeleted": {
+    "message": "Đã xóa"
+  },
+  "linkDescription": {
+    "message": "Mô tả xem trước (tùy chọn)"
+  },
+  "linkPassword": {
+    "message": "Mật khẩu liên kết (tùy chọn)"
+  },
+  "linkTags": {
+    "message": "Thẻ (phân tách bằng dấu phẩy, tối đa 10)"
+  },
+  "linkTitle": {
+    "message": "Tiêu đề xem trước (tùy chọn)"
+  },
+  "loading": {
+    "message": "Đang tải..."
+  },
+  "longUrl": {
+    "message": "URL dài"
+  },
+  "manageLinks": {
+    "message": "Quản lý liên kết ngắn của bạn"
+  },
+  "missingToken": {
+    "message": "Thiếu token. Vui lòng đặt trong Cài đặt."
+  },
+  "more": {
+    "message": "Thêm"
+  },
+  "noLinks": {
+    "message": "Không có liên kết."
+  },
+  "notConfigured": {
+    "message": "Đặt máy chủ Sink và token để bắt đầu rút gọn."
+  },
+  "openLink": {
+    "message": "Mở"
+  },
+  "other": {
+    "message": "Khác"
+  },
+  "pasteUrl": {
+    "message": "Dán URL. Để trống slug để tự động."
+  },
+  "qrCode": {
+    "message": "Mã QR"
+  },
+  "quickShortenFailed": {
+    "message": "Rút gọn nhanh thất bại"
+  },
+  "random": {
+    "message": "Ngẫu nhiên"
+  },
+  "randomDisabled": {
+    "message": "Tùy chọn này không thể thay đổi"
+  },
+  "redirectWithQuery": {
+    "message": "Giữ query string khi chuyển hướng"
+  },
+  "referers": {
+    "message": "Nguồn giới thiệu"
+  },
+  "refresh": {
+    "message": "Làm mới"
+  },
+  "save": {
+    "message": "Lưu"
+  },
+  "saved": {
+    "message": "Đã lưu"
+  },
+  "searchLinks": {
+    "message": "Tìm slug, URL hoặc ghi chú"
+  },
+  "settingsDesc": {
+    "message": "Cấu hình máy chủ và token (mật khẩu đăng nhập quản trị) của Sink tại đây."
+  },
+  "shortKey": {
+    "message": "Khóa ngắn"
+  },
+  "showContextMenu": {
+    "message": "Hiển thị menu chuột phải cho Rút Gọn Nhanh"
+  },
+  "showToken": {
+    "message": "Hiện"
+  },
+  "simple": {
+    "message": "Đơn giản"
+  },
+  "slugAvailable": {
+    "message": "Slug có thể sử dụng"
+  },
+  "slugCannotChange": {
+    "message": "Tùy chọn này không thể thay đổi"
+  },
+  "slugTaken": {
+    "message": "Slug này đã được sử dụng"
+  },
+  "storageNotReady": {
+    "message": "Bộ lưu trữ Sink chưa sẵn sàng — hãy thử lại sau ít phút"
+  },
   "supportDev": {
     "message": "Ủng hộ nhà phát triển"
-  },
-  "supportDevDesc": {
-    "message": "Bạn thích công cụ này? Mời tôi một ly cà phê để hỗ trợ phát triển tiếp tục ☕"
   },
   "supportDevAction": {
     "message": "Quyên góp"
   },
+  "supportDevDesc": {
+    "message": "Bạn thích công cụ này? Mời tôi một ly cà phê để hỗ trợ phát triển tiếp tục ☕"
+  },
   "supportHint": {
     "message": "Nếu công cụ này giúp ích cho bạn, hãy cân nhắc hỗ trợ nhà phát triển!"
   },
-   "copied": {
-      "message": "Đã sao chép"
-   },
-  "copy": {
-    "message": "Sao chép"
+  "test": {
+    "message": "Kiểm tra"
   },
-   "createCopy": {
-      "message": "Tạo & Sao chép"
-   },
-   "createShortLink": {
-      "message": "Tạo liên kết ngắn"
-   },
-   "createdAndCopied": {
-      "message": "Đã tạo và sao chép!"
-   },
-   "createdAt": {
-      "message": "Đã tạo"
-   },
-   "customSlug": {
-      "message": "Slug tùy chỉnh (tùy chọn)"
-   },
-   "dashboard": {
-      "message": "Bảng điều khiển"
-   },
-   "delete": {
-      "message": "Xóa"
-   },
-   "deleteLink": {
-      "message": "Xóa liên kết"
-   },
-   "destinationUrl": {
-      "message": "URL đích"
-   },
-   "destinationUrlRequired": {
-      "message": "Cần URL đích"
-   },
-   "download": {
-      "message": "Tải xuống"
-   },
-   "edit": {
-      "message": "Chỉnh sửa"
-   },
-   "editing": {
-      "message": "Đang chỉnh sửa"
-   },
-   "enterHostFirst": {
-      "message": "Vui lòng nhập máy chủ trước"
-   },
-   "expiration": {
-      "message": "Hết hạn"
-   },
-   "expiresAt": {
-      "message": "Hết hạn"
-   },
-   "failed": {
-      "message": "Thất bại"
-   },
-   "failedToLoad": {
-      "message": "Tải thất bại"
-   },
-   "goToSettings": {
-      "message": "Đi đến Cài đặt"
-   },
-   "host": {
-      "message": "Máy chủ"
-   },
-   "invalidHost": {
-      "message": "Định dạng máy chủ không hợp lệ"
-   },
-   "loading": {
-      "message": "Đang tải..."
-   },
-   "longUrl": {
-      "message": "URL dài"
-   },
-   "manageLinks": {
-      "message": "Quản lý liên kết ngắn của bạn"
-   },
-   "noLinks": {
-      "message": "Không có liên kết."
-   },
-   "other": {
-      "message": "Khác"
-   },
-   "pasteUrl": {
-      "message": "Dán URL. Để trống slug để tự động."
-   },
-   "random": {
-      "message": "Ngẫu nhiên"
-   },
-   "randomDisabled": {
-      "message": "Tùy chọn này không thể thay đổi"
-   },
-   "referers": {
-      "message": "Nguồn giới thiệu"
-   },
-   "refresh": {
-      "message": "Làm mới"
-   },
-   "save": {
-      "message": "Lưu"
-   },
-   "saved": {
-      "message": "Đã lưu"
-   },
-   "settingsDesc": {
-      "message": "Cấu hình máy chủ và token (mật khẩu đăng nhập quản trị) của Sink tại đây."
-   },
-   "shortKey": {
-      "message": "Khóa ngắn"
-   },
-   "showContextMenu": {
-      "message": "Hiển thị menu chuột phải cho Rút Gọn Nhanh"
-   },
-   "simple": {
-      "message": "Đơn giản"
-   },
-   "slugCannotChange": {
-      "message": "Tùy chọn này không thể thay đổi"
-   },
-   "test": {
-      "message": "Kiểm tra"
-   },
-   "testing": {
-      "message": "Đang kiểm tra..."
-   },
-   "titleAnalytics": {
-      "message": "Phân tích"
-   },
-   "titleCreate": {
-      "message": "Tạo"
-   },
-   "titleLinks": {
-      "message": "Liên kết"
-   },
-   "titleSettings": {
-      "message": "Cài đặt"
-   },
-   "token": {
-      "message": "Token trang (mật khẩu đăng nhập quản trị)"
-   },
-   "updated": {
-      "message": "Đã cập nhật"
-   },
-   "updatedAndCopied": {
-      "message": "Đã cập nhật và sao chép!"
-   },
-   "visitors": {
-      "message": "Khách truy cập"
-   },
-   "visits": {
-      "message": "Lượt truy cập"
-   },
-   "yourLinks": {
-      "message": "Liên kết của bạn"
-   }
+  "testSaved": {
+    "message": "OK — đã lưu cài đặt"
+  },
+  "testing": {
+    "message": "Đang kiểm tra..."
+  },
+  "themeAuto": {
+    "message": "Theo trình duyệt"
+  },
+  "themeDark": {
+    "message": "Tối"
+  },
+  "themeLight": {
+    "message": "Sáng"
+  },
+  "themeMode": {
+    "message": "Giao diện"
+  },
+  "titleAnalytics": {
+    "message": "Phân tích"
+  },
+  "titleCreate": {
+    "message": "Tạo"
+  },
+  "titleLinks": {
+    "message": "Liên kết"
+  },
+  "titleSettings": {
+    "message": "Cài đặt"
+  },
+  "token": {
+    "message": "Token trang (mật khẩu đăng nhập quản trị)"
+  },
+  "tokenPlaceholder": {
+    "message": "Token API của bạn"
+  },
+  "unsafeLink": {
+    "message": "Đánh dấu không an toàn (trang cảnh báo)"
+  },
+  "updated": {
+    "message": "Đã cập nhật"
+  },
+  "updatedAndCopied": {
+    "message": "Đã cập nhật và sao chép!"
+  },
+  "updatedOnly": {
+    "message": "Đã cập nhật!"
+  },
+  "urlTooLong": {
+    "message": "URL tối đa 16384 ký tự"
+  },
+  "useExisting": {
+    "message": "Dùng liên kết sẵn có"
+  },
+  "visitors": {
+    "message": "Khách truy cập"
+  },
+  "visits": {
+    "message": "Lượt truy cập"
+  },
+  "yourLinks": {
+    "message": "Liên kết của bạn"
+  }
 }

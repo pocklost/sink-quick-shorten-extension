@@ -1,206 +1,338 @@
 {
-   "advanced": {
-      "message": "Erweitert"
-   },
-   "analyticsAllLinks": {
-      "message": "Analytik: Alle Links"
-   },
-   "appDesc": {
-      "message": "Erstelle schnell Kurzlinks in Sink"
-   },
-   "appName": {
-      "message": "Sink Schnellkürzen"
-   },
-   "autoDetect": {
-      "message": "Aktuelle Tab-URL erkennen und Ziel-URL ausfüllen"
-   },
-   "cancel": {
-      "message": "Abbrechen"
-   },
-   "close": {
-      "message": "Schließen"
-   },
-   "comment": {
-      "message": "Kommentar"
-   },
-   "configureHostFirst": {
-      "message": "Bitte Host in den Einstellungen konfigurieren."
-   },
-   "confirmDelete": {
-      "message": "Möchtest du wirklich löschen"
-   },
-   "confirmDeleteSuffix": {
-      "message": "? Diese Aktion kann nicht rückgängig gemacht werden."
-   },
-   "contextMenuTitle": {
-      "message": "Schnellkürzen mit Sink"
-   },
+  "accessNeeded": {
+    "message": "Der Zugriff auf deinen Sink-Host wird benötigt, damit Anfragen funktionieren."
+  },
+  "advanced": {
+    "message": "Erweitert"
+  },
+  "analyticsAllLinks": {
+    "message": "Analytik: Alle Links"
+  },
+  "appDesc": {
+    "message": "Erstelle schnell Kurzlinks in Sink"
+  },
+  "appName": {
+    "message": "Sink Schnellkürzen"
+  },
+  "appleRedirect": {
+    "message": "iOS/macOS-Weiterleitung (optional)"
+  },
+  "autoDetect": {
+    "message": "Aktuelle Tab-URL erkennen und Ziel-URL ausfüllen"
+  },
+  "cancel": {
+    "message": "Abbrechen"
+  },
+  "clearPassword": {
+    "message": "Bestehendes Passwort entfernen"
+  },
+  "cloaking": {
+    "message": "Cloaking (Ziel-URL verbergen)"
+  },
+  "close": {
+    "message": "Schließen"
+  },
+  "comment": {
+    "message": "Kommentar"
+  },
+  "configureHostFirst": {
+    "message": "Bitte Host in den Einstellungen konfigurieren."
+  },
+  "confirmDelete": {
+    "message": "Möchtest du wirklich löschen"
+  },
+  "confirmDeleteSuffix": {
+    "message": "? Diese Aktion kann nicht rückgängig gemacht werden."
+  },
+  "contextMenuTitle": {
+    "message": "Schnellkürzen mit Sink"
+  },
+  "copied": {
+    "message": "Kopiert"
+  },
+  "copy": {
+    "message": "Kopieren"
+  },
+  "copyFailed": {
+    "message": "Kopieren fehlgeschlagen — Link manuell kopieren"
+  },
+  "createAnyway": {
+    "message": "Trotzdem erstellen"
+  },
+  "createCopy": {
+    "message": "Erstellen & Kopieren"
+  },
+  "createShortLink": {
+    "message": "Kurzlink erstellen"
+  },
+  "createdAndCopied": {
+    "message": "Erstellt und kopiert!"
+  },
+  "createdAt": {
+    "message": "Erstellt"
+  },
+  "createdOnly": {
+    "message": "Erstellt!"
+  },
+  "creating": {
+    "message": "Wird erstellt..."
+  },
+  "customSlug": {
+    "message": "Eigener Slug (optional)"
+  },
+  "dashboard": {
+    "message": "Dashboard"
+  },
+  "delete": {
+    "message": "Löschen"
+  },
+  "deleteLink": {
+    "message": "Link löschen"
+  },
+  "destinationUrl": {
+    "message": "Ziel-URL"
+  },
+  "destinationUrlRequired": {
+    "message": "Ziel-URL ist erforderlich"
+  },
+  "download": {
+    "message": "Herunterladen"
+  },
+  "duplicateUrl": {
+    "message": "Für diese URL gibt es bereits einen Kurzlink"
+  },
+  "edit": {
+    "message": "Bearbeiten"
+  },
+  "editing": {
+    "message": "Bearbeiten"
+  },
+  "enterHostFirst": {
+    "message": "Bitte zuerst einen Host eingeben"
+  },
+  "enterTokenFirst": {
+    "message": "Bitte zuerst ein gültiges Token eingeben"
+  },
+  "expiration": {
+    "message": "Ablauf"
+  },
+  "expirationPast": {
+    "message": "Das Ablaufdatum muss in der Zukunft liegen"
+  },
+  "expiresAt": {
+    "message": "Läuft ab"
+  },
+  "failed": {
+    "message": "Fehlgeschlagen"
+  },
+  "failedToLoad": {
+    "message": "Laden fehlgeschlagen"
+  },
+  "goToSettings": {
+    "message": "Zu Einstellungen gehen"
+  },
+  "googleRedirect": {
+    "message": "Android-Weiterleitung (optional)"
+  },
+  "grantAccess": {
+    "message": "Zugriff erlauben"
+  },
+  "hideToken": {
+    "message": "Ausblenden"
+  },
+  "host": {
+    "message": "Host"
+  },
+  "invalidHost": {
+    "message": "Ungültiges Host-Format"
+  },
+  "invalidSlug": {
+    "message": "Slug darf nur Kleinbuchstaben, Zahlen und Bindestriche enthalten"
+  },
+  "invalidTags": {
+    "message": "Max. 10 Tags, je höchstens 32 Zeichen"
+  },
+  "invalidUrl": {
+    "message": "Bitte eine gültige http(s)-URL eingeben"
+  },
+  "linkDeleted": {
+    "message": "Gelöscht"
+  },
+  "linkDescription": {
+    "message": "Vorschaubeschreibung (optional)"
+  },
+  "linkPassword": {
+    "message": "Link-Passwort (optional)"
+  },
+  "linkTags": {
+    "message": "Tags (kommagetrennt, max. 10)"
+  },
+  "linkTitle": {
+    "message": "Vorschautitel (optional)"
+  },
+  "loading": {
+    "message": "Laden..."
+  },
+  "longUrl": {
+    "message": "Lange URL"
+  },
+  "manageLinks": {
+    "message": "Verwalte deine Kurzlinks"
+  },
+  "missingToken": {
+    "message": "Token fehlt. Bitte in den Einstellungen eintragen."
+  },
+  "more": {
+    "message": "Mehr"
+  },
+  "noLinks": {
+    "message": "Keine Links."
+  },
+  "notConfigured": {
+    "message": "Sink-Host und Token eintragen, um zu kürzen."
+  },
+  "openLink": {
+    "message": "Öffnen"
+  },
+  "other": {
+    "message": "Sonstiges"
+  },
+  "pasteUrl": {
+    "message": "URL einfügen. Slug leer lassen für automatisch."
+  },
+  "qrCode": {
+    "message": "QR-Code"
+  },
+  "quickShortenFailed": {
+    "message": "Schnellkürzung fehlgeschlagen"
+  },
+  "random": {
+    "message": "Zufällig"
+  },
+  "randomDisabled": {
+    "message": "Diese Option kann nicht geändert werden"
+  },
+  "redirectWithQuery": {
+    "message": "Query-String bei Weiterleitung behalten"
+  },
+  "referers": {
+    "message": "Referrer"
+  },
+  "refresh": {
+    "message": "Aktualisieren"
+  },
+  "save": {
+    "message": "Speichern"
+  },
+  "saved": {
+    "message": "Gespeichert"
+  },
+  "searchLinks": {
+    "message": "Slug, URL oder Kommentar suchen"
+  },
+  "settingsDesc": {
+    "message": "Konfiguriere hier deinen Sink-Host und Token (Admin‑Login‑Passwort)."
+  },
+  "shortKey": {
+    "message": "Kurzer Schlüssel"
+  },
+  "showContextMenu": {
+    "message": "Rechtsklick-Menü für Schnellkürzen anzeigen"
+  },
+  "showToken": {
+    "message": "Anzeigen"
+  },
+  "simple": {
+    "message": "Einfach"
+  },
+  "slugAvailable": {
+    "message": "Slug ist verfügbar"
+  },
+  "slugCannotChange": {
+    "message": "Diese Option kann nicht geändert werden"
+  },
+  "slugTaken": {
+    "message": "Dieser Slug ist bereits vergeben"
+  },
+  "storageNotReady": {
+    "message": "Der Sink-Speicher ist noch nicht bereit — bitte gleich erneut versuchen"
+  },
   "supportDev": {
     "message": "Entwickler unterstützen"
-  },
-  "supportDevDesc": {
-    "message": "Gefällt dir dieses Tool? Spende einen Kaffee, um die Weiterentwicklung zu unterstützen ☕"
   },
   "supportDevAction": {
     "message": "Spenden"
   },
+  "supportDevDesc": {
+    "message": "Gefällt dir dieses Tool? Spende einen Kaffee, um die Weiterentwicklung zu unterstützen ☕"
+  },
   "supportHint": {
     "message": "Wenn dir dieses Tool hilft, erwäge bitte, den Entwickler zu unterstützen!"
   },
-   "copied": {
-      "message": "Kopiert"
-   },
-  "copy": {
-    "message": "Kopieren"
+  "test": {
+    "message": "Test"
   },
-   "createCopy": {
-      "message": "Erstellen & Kopieren"
-   },
-   "createShortLink": {
-      "message": "Kurzlink erstellen"
-   },
-   "createdAndCopied": {
-      "message": "Erstellt und kopiert!"
-   },
-   "createdAt": {
-      "message": "Erstellt"
-   },
-   "customSlug": {
-      "message": "Eigener Slug (optional)"
-   },
-   "dashboard": {
-      "message": "Dashboard"
-   },
-   "delete": {
-      "message": "Löschen"
-   },
-   "deleteLink": {
-      "message": "Link löschen"
-   },
-   "destinationUrl": {
-      "message": "Ziel-URL"
-   },
-   "destinationUrlRequired": {
-      "message": "Ziel-URL ist erforderlich"
-   },
-   "download": {
-      "message": "Herunterladen"
-   },
-   "edit": {
-      "message": "Bearbeiten"
-   },
-   "editing": {
-      "message": "Bearbeiten"
-   },
-   "enterHostFirst": {
-      "message": "Bitte zuerst einen Host eingeben"
-   },
-   "expiration": {
-      "message": "Ablauf"
-   },
-   "expiresAt": {
-      "message": "Läuft ab"
-   },
-   "failed": {
-      "message": "Fehlgeschlagen"
-   },
-   "failedToLoad": {
-      "message": "Laden fehlgeschlagen"
-   },
-   "goToSettings": {
-      "message": "Zu Einstellungen gehen"
-   },
-   "host": {
-      "message": "Host"
-   },
-   "invalidHost": {
-      "message": "Ungültiges Host-Format"
-   },
-   "loading": {
-      "message": "Laden..."
-   },
-   "longUrl": {
-      "message": "Lange URL"
-   },
-   "manageLinks": {
-      "message": "Verwalte deine Kurzlinks"
-   },
-   "noLinks": {
-      "message": "Keine Links."
-   },
-   "other": {
-      "message": "Sonstiges"
-   },
-   "pasteUrl": {
-      "message": "URL einfügen. Slug leer lassen für automatisch."
-   },
-   "random": {
-      "message": "Zufällig"
-   },
-   "randomDisabled": {
-      "message": "Diese Option kann nicht geändert werden"
-   },
-   "referers": {
-      "message": "Referrer"
-   },
-   "refresh": {
-      "message": "Aktualisieren"
-   },
-   "save": {
-      "message": "Speichern"
-   },
-   "saved": {
-      "message": "Gespeichert"
-   },
-   "settingsDesc": {
-      "message": "Konfiguriere hier deinen Sink-Host und Token (Admin‑Login‑Passwort)."
-   },
-   "shortKey": {
-      "message": "Kurzer Schlüssel"
-   },
-   "showContextMenu": {
-      "message": "Rechtsklick-Menü für Schnellkürzen anzeigen"
-   },
-   "simple": {
-      "message": "Einfach"
-   },
-   "slugCannotChange": {
-      "message": "Diese Option kann nicht geändert werden"
-   },
-   "test": {
-      "message": "Test"
-   },
-   "testing": {
-      "message": "Teste..."
-   },
-   "titleAnalytics": {
-      "message": "Analysen"
-   },
-   "titleCreate": {
-      "message": "Erstellen"
-   },
-   "titleLinks": {
-      "message": "Links"
-   },
-   "titleSettings": {
-      "message": "Einstellungen"
-   },
-   "token": {
-      "message": "Site-Token (Admin‑Login‑Passwort)"
-   },
-   "updated": {
-      "message": "Aktualisiert"
-   },
-   "updatedAndCopied": {
-      "message": "Aktualisiert und kopiert!"
-   },
-   "visitors": {
-      "message": "Besucher"
-   },
-   "visits": {
-      "message": "Besuche"
-   },
-   "yourLinks": {
-      "message": "Deine Links"
-   }
+  "testSaved": {
+    "message": "OK — Einstellungen gespeichert"
+  },
+  "testing": {
+    "message": "Teste..."
+  },
+  "themeAuto": {
+    "message": "Browser folgen"
+  },
+  "themeDark": {
+    "message": "Dunkel"
+  },
+  "themeLight": {
+    "message": "Hell"
+  },
+  "themeMode": {
+    "message": "Design"
+  },
+  "titleAnalytics": {
+    "message": "Analysen"
+  },
+  "titleCreate": {
+    "message": "Erstellen"
+  },
+  "titleLinks": {
+    "message": "Links"
+  },
+  "titleSettings": {
+    "message": "Einstellungen"
+  },
+  "token": {
+    "message": "Site-Token (Admin‑Login‑Passwort)"
+  },
+  "tokenPlaceholder": {
+    "message": "Dein API-Token"
+  },
+  "unsafeLink": {
+    "message": "Als unsicher markieren (Warnseite)"
+  },
+  "updated": {
+    "message": "Aktualisiert"
+  },
+  "updatedAndCopied": {
+    "message": "Aktualisiert und kopiert!"
+  },
+  "updatedOnly": {
+    "message": "Aktualisiert!"
+  },
+  "urlTooLong": {
+    "message": "URL darf höchstens 16384 Zeichen lang sein"
+  },
+  "useExisting": {
+    "message": "Vorhandenen verwenden"
+  },
+  "visitors": {
+    "message": "Besucher"
+  },
+  "visits": {
+    "message": "Besuche"
+  },
+  "yourLinks": {
+    "message": "Deine Links"
+  }
 }
